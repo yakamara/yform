@@ -10,6 +10,18 @@ keine `objparams`.
 - REDAXO 6
 - PHP 8.5 oder neuer
 
+## Installation
+
+```bash
+composer require yakamara/yform:^6.0@dev
+php bin/console migrate
+```
+
+Die Versionsangabe ist nötig, solange es kein stabiles Release 6 gibt: Ohne sie – oder mit `@dev` allein – wählt
+Composer bei `prefer-stable` das letzte stabile Release 5.x. Das ist das AddOn für REDAXO 5, bringt keine der
+Klassen hier mit und führt zu `Class "Yakamara\YForm\Table\Table" not found`. `composer show yakamara/yform`
+zeigt, welche Version installiert ist.
+
 ## Eine Tabelle definieren
 
 ```php
