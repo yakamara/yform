@@ -42,8 +42,10 @@
     "config": {
         "sort-packages": true,
         "allow-plugins": {
+            "redaxo/composer-plugin": false,
             "symfony/runtime": false
         }
     },
+    "minimum-stability": "dev",
     "prefer-stable": true
 }
