@@ -81,8 +81,9 @@ class rex_yform_action_db extends rex_yform_action_abstract
                 $this->params['warning_messages'][] = $this->params['Error-Code-QueryError'];
             }
 
-            // executeActions() fängt die Exception ab und führt keine weiteren Actions (z. B. tpl2email) aus
             rex_logger::logException($e);
+
+            // Rethrow so that no further actions (e.g. tpl2email) run after a failed save
             throw $e;
         }
 
