@@ -80,6 +80,11 @@ class rex_yform_action_db extends rex_yform_action_abstract
             } else {
                 $this->params['warning_messages'][] = $this->params['Error-Code-QueryError'];
             }
+
+            rex_logger::logException($e);
+
+            // Rethrow so that no further actions (e.g. tpl2email) run after a failed save
+            throw $e;
         }
 
         if (0 < count($this->params['warning_messages'])) {
