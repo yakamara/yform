@@ -14,6 +14,7 @@ use rex_sql_column;
 use rex_sql_table;
 use rex_yform_manager_collection;
 use rex_yform_manager_dataset;
+use rex_yform_manager_history;
 use rex_yform_manager_table;
 use rex_yform_manager_table_api;
 
@@ -409,5 +410,188 @@ final class DatasetsSuite extends AbstractTestSuite
         $b = rex_yform_manager_dataset::get($id, $table->getTableName());
         // Instance pool: same id+table returns the same instance.
         $this->assertSame($a, $b);
+    }
+
+    /**
+     * Fixture table (text field "title") with enabled history.
+     */
+    private function makeHistoryTable(string $shortName): string
+    {
+        $tableName = $this->fixtures->reserveTableName($shortName);
+
+        rex_sql_table::get($tableName)
+            ->ensurePrimaryIdColumn()
+            ->ensureColumn(new rex_sql_column('title', 'varchar(191)', true))
+            ->ensure();
+
+        rex_yform_manager_table_api::setTable([
+            'table_name' => $tableName,
+            'name' => $shortName,
+            'status' => 1,
+            'hidden' => 1,
+            'history' => 1,
+        ], [
+            ['type_id' => 'value', 'type_name' => 'text', 'name' => 'title', 'label' => 'T', 'prio' => 1],
+        ]);
+
+        $this->trackFixture($tableName);
+        rex_yform_manager_table::deleteCache();
+
+        return $tableName;
+    }
+
+    /**
+     * @return list<array{id: int, action: string}>
+     */
+    private function getHistory(string $tableName, int $id): array
+    {
+        $rows = rex_sql::factory()->getArray(
+            'SELECT id, action FROM ' . rex::getTable('yform_history') . ' WHERE table_name = :t AND dataset_id = :id ORDER BY id ASC',
+            [':t' => $tableName, ':id' => $id],
+        );
+
+        return array_map(static fn (array $row) => ['id' => (int) $row['id'], 'action' => (string) $row['action']], $rows);
+    }
+
+    private function cleanupHistory(string $tableName): void
+    {
+        rex_sql::factory()->setQuery(
+            'DELETE h, hf FROM ' . rex::getTable('yform_history') . ' h LEFT JOIN ' . rex::getTable('yform_history_field') . ' hf ON hf.history_id = h.id WHERE h.table_name = :t',
+            [':t' => $tableName],
+        );
+    }
+
+    public function testHistorySkipsSnapshotWithoutChanges(): void
+    {
+        $tableName = $this->makeHistoryTable('crud_history_same');
+
+        $ds = rex_yform_manager_dataset::create($tableName);
+        $ds->setValue('title', 'v1');
+        $this->assertTrue($ds->save());
+        $id = $ds->getId();
+
+        // saving again without any change must not add a history entry
+        $this->assertTrue($ds->save());
+        $this->assertFalse($ds->hasChangesSinceLastSnapshot());
+        $this->assertCount(1, $this->getHistory($tableName, $id));
+
+        $ds->setValue('title', 'v2');
+        $this->assertTrue($ds->save());
+        $this->assertCount(2, $this->getHistory($tableName, $id));
+
+        $this->cleanupHistory($tableName);
+    }
+
+    public function testHistoryRestoreResetsValuesAndLogsRestoreAction(): void
+    {
+        $tableName = $this->makeHistoryTable('crud_history_restore');
+
+        $ds = rex_yform_manager_dataset::create($tableName);
+        $ds->setValue('title', 'v1');
+        $this->assertTrue($ds->save());
+        $id = $ds->getId();
+
+        $ds->setValue('title', 'v2');
+        $this->assertTrue($ds->save());
+
+        $history = $this->getHistory($tableName, $id);
+        $this->assertCount(2, $history);
+
+        $this->assertTrue($ds->restoreSnapshot($history[0]['id']), 'restoreSnapshot() must succeed. Messages: ' . implode(' / ', $ds->getMessages()));
+        $this->assertTrue($ds->isHistoryEnabled());
+
+        rex_yform_manager_dataset::clearInstance([$tableName, $id]);
+        $loaded = rex_yform_manager_dataset::get($id, $tableName);
+        $this->assertNotNull($loaded);
+        $this->assertSame('v1', $loaded->getValue('title'));
+
+        // exactly one further entry, labeled as restore (instead of update)
+        $history = $this->getHistory($tableName, $id);
+        $this->assertCount(3, $history);
+        $this->assertSame(rex_yform_manager_dataset::ACTION_RESTORE, $history[2]['action']);
+        $this->assertSame(['title' => 'v1'], rex_yform_manager_history::getSnapshotValues($history[2]['id']));
+
+        $this->cleanupHistory($tableName);
+    }
+
+    public function testHistoryRestoreRecreatesDeletedDataset(): void
+    {
+        $tableName = $this->makeHistoryTable('crud_history_undelete');
+
+        $ds = rex_yform_manager_dataset::create($tableName);
+        $ds->setValue('title', 'to be deleted');
+        $this->assertTrue($ds->save());
+        $id = $ds->getId();
+
+        $this->assertTrue($ds->delete());
+        $this->assertNull(rex_yform_manager_dataset::get($id, $tableName));
+
+        $history = $this->getHistory($tableName, $id);
+        $this->assertCount(2, $history);
+        $this->assertSame(rex_yform_manager_dataset::ACTION_DELETE, $history[1]['action']);
+
+        $deleted = rex_yform_manager_dataset::getRaw($id, $tableName);
+        $this->assertFalse($deleted->exists());
+        $this->assertTrue($deleted->restoreSnapshot($history[1]['id']), 'restoreSnapshot() must succeed. Messages: ' . implode(' / ', $deleted->getMessages()));
+
+        rex_yform_manager_dataset::clearInstance([$tableName, $id]);
+        $loaded = rex_yform_manager_dataset::get($id, $tableName);
+        $this->assertNotNull($loaded, 'The deleted dataset must exist again with its former id');
+        $this->assertSame('to be deleted', $loaded->getValue('title'));
+
+        $history = $this->getHistory($tableName, $id);
+        $this->assertCount(3, $history);
+        $this->assertSame(rex_yform_manager_dataset::ACTION_RESTORE, $history[2]['action']);
+
+        $this->cleanupHistory($tableName);
+    }
+
+    public function testHistoryRestoreRejectsSnapshotOfOtherDataset(): void
+    {
+        $tableName = $this->makeHistoryTable('crud_history_foreign');
+
+        $a = rex_yform_manager_dataset::create($tableName);
+        $a->setValue('title', 'a');
+        $this->assertTrue($a->save());
+
+        $b = rex_yform_manager_dataset::create($tableName);
+        $b->setValue('title', 'b');
+        $this->assertTrue($b->save());
+
+        $historyB = $this->getHistory($tableName, $b->getId());
+        $this->assertCount(1, $historyB);
+
+        $this->assertFalse($a->restoreSnapshot($historyB[0]['id']));
+        $this->assertCount(1, $a->getMessages());
+        $this->assertCount(1, $this->getHistory($tableName, $a->getId()));
+
+        rex_yform_manager_dataset::clearInstance([$tableName, $a->getId()]);
+        $loaded = rex_yform_manager_dataset::get($a->getId(), $tableName);
+        $this->assertNotNull($loaded);
+        $this->assertSame('a', $loaded->getValue('title'));
+
+        $this->cleanupHistory($tableName);
+    }
+
+    public function testHistoryCompareDetectsChangedAddedAndRemovedFields(): void
+    {
+        $old = ['title' => 'a', 'same' => 'x', 'dropped' => 'gone', 'emptied' => 'was set', 'still_empty' => ''];
+        $new = ['title' => 'b', 'same' => 'x', 'fresh' => 'new value', 'fresh_empty' => ''];
+
+        $diff = rex_yform_manager_history::compare($old, $new, ['title', 'same', 'emptied', 'still_empty', 'fresh', 'fresh_empty']);
+
+        // "emptied" still is a field of the table, so its missing value is a change, not a removed field
+        $this->assertSame(['title', 'emptied'], $diff['changed']);
+        $this->assertSame(['fresh'], $diff['added']);
+        $this->assertSame(['dropped'], $diff['removed']);
+        $this->assertSame(['same', 'fresh_empty', 'still_empty'], $diff['unchanged']);
+    }
+
+    public function testHistoryDiffToHtmlMarksInsertedAndDeletedWords(): void
+    {
+        $this->assertSame('one <del>two</del> <ins>2</ins> three', rex_yform_manager_history::diffToHtml('one two three', 'one 2 three'));
+        $this->assertSame('same text', rex_yform_manager_history::diffToHtml('same text', "same\ntext"));
+        $this->assertSame('<ins>&lt;b&gt;new&lt;/b&gt;</ins>', rex_yform_manager_history::diffToHtml('', '<b>new</b>'));
+        $this->assertSame('', rex_yform_manager_history::diffToHtml('', ''));
     }
 }

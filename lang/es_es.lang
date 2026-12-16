@@ -442,6 +442,10 @@ yform_manager_table_features = Opciones activadas
 
 yform_manager_type_id = Tipo
 yform_manager_type_name = Nombre tipo
+yform_manager_type_unknown = desconocido
+yform_manager_actions_all = Todas las acciones
+yform_manager_users_all = Todos los usuarios
+yform_manager_history_date_notice = Se muestran todas las entradas hasta esta fecha inclusive
 
 yform_manager_tableset = Tableset
 yform_manager_table = Tabla
@@ -592,6 +596,29 @@ yform_history_delete_all = Completo
 yform_history_delete_older_3_months = Más de 3 meses
 yform_history_delete_confirm = ¿Realmente borras la historia?
 yform_history_delete_success = Los registros de historial han sido eliminados.
+yform_history_title = Historial del registro {0}
+yform_history_dataset_current = Versión actual
+yform_history_dataset_deleted = El registro ya no existe. Se puede restaurar a partir de una entrada del historial.
+yform_history_action_restore = Restaurado
+yform_history_restore_confirm = ¿Restablecer realmente el registro a esta versión?
+yform_history_restore_deleted = Restaurar el registro eliminado con esta versión
+yform_history_restore_snapshot_missing = La entrada del historial no se ha encontrado o no pertenece a este registro.
+yform_history_revision = Revisión
+yform_history_is_current_dataset = corresponde a la versión actual
+yform_history_diff_headline_changed = Valores modificados
+yform_history_diff_headline_automatic = Campos actualizados automáticamente
+yform_history_diff_headline_unchanged = Valores sin cambios
+yform_history_diff_headline_added = Campos no registrados en esta versión
+yform_history_diff_headline_added_previous = Campos no registrados en la versión anterior
+yform_history_diff_headline_removed = Campos eliminados
+yform_history_diff_headline_values = Valores de esta versión
+yform_history_diff_to_current = Cambios (respecto a la actual)
+yform_history_diff_to_previous = Cambios (respecto a la anterior)
+yform_history_diff_added = nuevo
+yform_history_diff_removed = eliminado
+yform_history_diff_automatic = automático
+yform_history_diff_not_yet_existing = no registrado
+yform_history_diff_no_longer_existing = el campo ya no existe
 
 yform_manager_show_form_notation = Código del formulario
 

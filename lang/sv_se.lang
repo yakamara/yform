@@ -449,6 +449,10 @@ yform_manager_table_features = Aktiverade optioner
 
 yform_manager_type_id = Typ
 yform_manager_type_name = Typnamn
+yform_manager_type_unknown = okänd
+yform_manager_actions_all = Alla åtgärder
+yform_manager_users_all = Alla användare
+yform_manager_history_date_notice = Alla poster till och med detta datum visas
 
 yform_manager_tableset = Tabellset
 yform_manager_table = Tabell
@@ -601,6 +605,29 @@ yform_history_delete_all = totalt
 yform_history_delete_older_3_months = äldre än 3 månader
 yform_history_delete_confirm = Vill du verkligen radera historiken?
 yform_history_delete_success = Poster från historiken raderades.
+yform_history_title = Historik för datasats {0}
+yform_history_dataset_current = Aktuell version
+yform_history_dataset_deleted = Datasatsen finns inte längre. Den kan återställas från en post i historiken.
+yform_history_action_restore = återställt
+yform_history_restore_confirm = Vill du verkligen återställa datasatsen till den här versionen?
+yform_history_restore_deleted = Återställ den raderade datasatsen med den här versionen
+yform_history_restore_snapshot_missing = Posten i historiken hittades inte eller hör inte till den här datasatsen.
+yform_history_revision = Revision
+yform_history_is_current_dataset = motsvarar den aktuella versionen
+yform_history_diff_headline_changed = Ändrade värden
+yform_history_diff_headline_automatic = Automatiskt uppdaterade fält
+yform_history_diff_headline_unchanged = Oförändrade värden
+yform_history_diff_headline_added = Fält som inte registrerats i den här versionen
+yform_history_diff_headline_added_previous = Fält som inte registrerats i föregående version
+yform_history_diff_headline_removed = Borttagna fält
+yform_history_diff_headline_values = Värden i den här versionen
+yform_history_diff_to_current = Ändringar (mot aktuell)
+yform_history_diff_to_previous = Ändringar (mot föregående)
+yform_history_diff_added = nya
+yform_history_diff_removed = borttagna
+yform_history_diff_automatic = automatiskt
+yform_history_diff_not_yet_existing = inte registrerat
+yform_history_diff_no_longer_existing = fältet finns inte längre
 
 yform_manager_show_form_notation = Formularkod
 

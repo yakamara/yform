@@ -1,0 +1,100 @@
+@media (min-width: 1240px) {
+    #rex-yform-history-modal .modal-dialog {
+        width: 1200px;
+    }
+}
+
+// meta data of the history entry above the comparison
+.yform-history-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 40px;
+    margin: 0 0 15px;
+
+    > div {
+        display: flex;
+        align-items: center;
+    }
+
+    dt {
+        margin-right: 8px;
+        font-weight: normal;
+        opacity: 0.65;
+    }
+
+    dd {
+        margin: 0;
+        font-weight: bold;
+    }
+}
+
+.yform-history-list {
+    tr.yform-history-current > td {
+        background-color: rgba(60, 180, 120, 0.15);
+    }
+
+    .yform-history-current-hint {
+        color: #3bb594;
+        font-style: italic;
+    }
+}
+
+.yform-history-diff {
+    .panel {
+        margin-bottom: 5px;
+    }
+
+    .panel-heading[data-toggle] {
+        cursor: pointer;
+    }
+
+    .panel-title {
+        .rex-icon {
+            display: inline-block;
+            width: 20px;
+        }
+
+        .badge {
+            margin-left: 5px;
+        }
+    }
+}
+
+.yform-history-diff-table {
+    margin-bottom: 0;
+    table-layout: fixed;
+
+    tbody th {
+        font-weight: normal;
+
+        .rex-icon {
+            display: inline-block;
+            width: 20px;
+            opacity: 0.6;
+        }
+    }
+
+    td {
+        line-height: 1.5;
+        word-wrap: break-word;
+    }
+
+    del {
+        color: #c9302c;
+    }
+
+    ins,
+    .diff {
+        padding: 1px 4px;
+        border-radius: 3px;
+        text-decoration: none;
+    }
+
+    ins {
+        background-color: rgba(60, 180, 120, 0.3);
+    }
+
+    .diff {
+        background-color: rgba(70, 130, 255, 0.25);
+    }
+}

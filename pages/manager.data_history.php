@@ -3,113 +3,58 @@
 /** @var rex_yform_manager $this */
 
 $subfunc = rex_request('subfunc', 'string');
-$datasetId = rex_request('data_id', 'int', null);
+$datasetId = rex_request('data_id', 'int', 0);
 $filterDataset = rex_request('filter_dataset', 'bool');
 $historyId = rex_request('history_id', 'int');
 $_csrf_key ??= '';
 
-$historySearchId = rex_request('historySearchId', 'int', null);
-$historySearchDate = rex_request('historySearchDate', 'string', null);
-$historySearchUser = rex_request('historySearchUser', 'string', null);
-$historySearchAction = rex_request('historySearchAction', 'string', null);
+$historySearchId = rex_request('historySearchId', 'int', 0);
+$historySearchDate = trim(rex_request('historySearchDate', 'string', ''));
+$historySearchUser = trim(rex_request('historySearchUser', 'string', ''));
+$historySearchAction = trim(rex_request('historySearchAction', 'string', ''));
+
+$table = $this->table;
+$tableName = $table->getTableName();
+$historyTable = rex::getTable('yform_history');
+$csrfToken = rex_csrf_token::factory($_csrf_key);
 
 $dataset = null;
-if ($datasetId) {
-    $dataset = rex_yform_manager_dataset::getRaw($datasetId, $this->table->getTableName());
+if ($datasetId > 0) {
+    $dataset = rex_yform_manager_dataset::getRaw($datasetId, $tableName);
 } else {
     $filterDataset = false;
 }
 
+// history of a single dataset: additionally shows the revisions and the changes of every entry
+$isDatasetHistory = $filterDataset;
+
+$sql = rex_sql::factory();
+
 $filterWhere = '';
-if ($filterDataset) {
-    echo rex_view::info('<b>' . rex_i18n::msg('yform_history_dataset_id') . ':</b> ' . $datasetId);
-    $filterWhere = ' AND dataset_id = ' . $datasetId;
+if ($isDatasetHistory) {
+    $filterWhere = ' AND h.dataset_id = ' . $datasetId;
+} elseif ($historySearchId > 0) {
+    $filterWhere .= ' AND h.dataset_id = ' . $historySearchId;
 }
 
-if ($historySearchId) {
-    $filterWhere .= ' AND dataset_id = ' . $historySearchId;
-}
-
-if ($historySearchDate) {
+if ('' !== $historySearchDate) {
     $historyDateObject = DateTime::createFromFormat('Y-m-d', $historySearchDate);
     if (!$historyDateObject) {
         $historyDateObject = new DateTime();
     }
     $historyDateObject->modify('+1 day');
-    $filterWhere .= ' AND timestamp <= ' . rex_sql::factory()->escape($historyDateObject->format('Y-m-d'));
+    $filterWhere .= ' AND h.`timestamp` < ' . $sql->escape($historyDateObject->format('Y-m-d'));
 }
 
-if ($historySearchUser) {
-    $filterWhere .= ' AND user =' . rex_sql::factory()->escape($historySearchUser);
+if ('' !== $historySearchUser) {
+    $filterWhere .= ' AND h.`user` = ' . $sql->escape($historySearchUser);
 }
 
-if ($historySearchAction) {
-    $filterWhere .= ' AND action =' . rex_sql::factory()->escape($historySearchAction);
+if ('' !== $historySearchAction) {
+    $filterWhere .= ' AND h.`action` = ' . $sql->escape($historySearchAction);
 }
 
-if ('view' === $subfunc && $dataset && $historyId) {
-    $sql = rex_sql::factory();
-    $timestamp = (string) $sql->setQuery(sprintf('SELECT `timestamp` FROM %s WHERE id = %d', rex::getTable('yform_history'), $historyId))->getValue('timestamp');
-
-    $data = $sql->getArray(sprintf('SELECT * FROM %s WHERE history_id = %d', rex::getTable('yform_history_field'), $historyId));
-    $data = array_column($data, 'value', 'field');
-
-    $rows = '';
-
-    foreach ($this->table->getValueFields() as $field) {
-        if (!array_key_exists($field->getName(), $data)) {
-            continue;
-        }
-
-        $value = $data[$field->getName()];
-        $class = 'rex_yform_value_' . $field->getTypeName();
-        if (method_exists($class, 'getListValue')) {
-            $value = $class::getListValue([
-                'value' => $value,
-                'subject' => $value,
-                'field' => $field->getName(),
-                'params' => [
-                    'field' => $field->toArray(),
-                    'fields' => $this->table->getFields(),
-                ],
-            ]);
-        } else {
-            $value = rex_escape($value);
-        }
-
-        $rows .= '
-            <tr>
-                <th class="rex-table-width-5">' . $field->getLabel() . '</th>
-                <td>' . $value . '</td>
-            </tr>';
-    }
-
-    $content = '
-        <div class="modal-header">
-            <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
-             <h4 class="modal-title">
-                ' . rex_i18n::msg('yform_history_dataset') . ' ' . $datasetId . '
-                <small>[' . date('d.m.Y H:i:s', strtotime($timestamp)) . ']</small>
-            </h4>
-        </div>
-        <div class="modal-body">
-            <table class="table">
-                <tbody>
-                    ' . $rows . '
-                </tbody>
-            </table>
-        </div>
-        <div class="modal-footer">
-            <a href="index.php?page=yform/manager/data_edit&amp;table_name=' . $this->table->getTableName() . '&amp;func=history&amp;subfunc=restore&amp;filter_dataset=' . ((int) $filterDataset) . '&amp;data_id=' . $datasetId . '&amp;history_id=' . $historyId . '&amp;' . http_build_query(rex_csrf_token::factory($_csrf_key)->getUrlParams()) . '" class="btn btn-warning">' . rex_i18n::msg('yform_history_restore_this') . '</a>
-            <button type="button" class="btn btn-default" data-dismiss="modal" aria-hidden="true">&times;</button>
-        </div>
-    ';
-
-    rex_response::sendContent($content);
-    exit;
-}
-
-if ('restore' === $subfunc && $dataset && $historyId) {
+if ('restore' === $subfunc && $dataset && $historyId && $csrfToken->isValid()) {
     if ($dataset->restoreSnapshot($historyId)) {
         echo rex_view::success(rex_i18n::msg('yform_history_restore_success'));
     } else {
@@ -123,78 +68,94 @@ if ('restore' === $subfunc && $dataset && $historyId) {
     }
 }
 
-if (rex::getUser()->isAdmin() && in_array($subfunc, ['delete_old', 'delete_all'], true)) {
+if (rex::getUser()->isAdmin() && in_array($subfunc, ['delete_old', 'delete_all'], true) && $csrfToken->isValid()) {
     $where = $filterWhere;
     if ('delete_old' === $subfunc) {
         $where = ' AND h.`timestamp` < DATE_SUB(NOW(), INTERVAL 3 MONTH)';
     }
 
-    $sql = rex_sql::factory();
     $sql->setQuery(
         sprintf('
             DELETE h, hf
             FROM %s h
             LEFT JOIN %s hf ON hf.history_id = h.id
             WHERE h.table_name = ? %s
-        ', rex::getTable('yform_history'), rex::getTable('yform_history_field'), $where),
-        [$this->table->getTableName()],
+        ', $historyTable, rex::getTable('yform_history_field'), $where),
+        [$tableName],
     );
 
     echo rex_view::success(rex_i18n::msg('yform_history_delete_success'));
 }
 
-$sql = rex_sql::factory();
+// after a restore the dataset may exist (again)
+$datasetExists = $dataset && $dataset->exists();
+
+if ($isDatasetHistory && !$datasetExists) {
+    echo rex_view::warning(rex_i18n::msg('yform_history_dataset_deleted'));
+}
+
+// the previous entry is determined per row, so it does not depend on sorting, paging and search
+$columns = sprintf(
+    'h.id as hid, h.dataset_id, h.id as title, h.`action`, h.`user`, h.`timestamp`,
+    (SELECT MAX(p.id) FROM %s p WHERE p.table_name = h.table_name AND p.dataset_id = h.dataset_id AND p.id < h.id) as previous_hid',
+    $historyTable,
+);
+if ($isDatasetHistory) {
+    $columns = sprintf(
+        '(SELECT COUNT(*) FROM %s r WHERE r.table_name = h.table_name AND r.dataset_id = h.dataset_id AND r.id <= h.id) as revision, %s',
+        $historyTable,
+        $columns,
+    );
+}
 
 $listQuery = 'SELECT
-        h.id as hid, dataset_id,
-        id as title,
-        `action`, `user`, `timestamp`
-    FROM ' . rex::getTable('yform_history') . ' h
+        ' . $columns . '
+    FROM ' . $historyTable . ' h
     WHERE
-        `table_name` = ' . $sql->escape($this->table->getTableName()) .
+        h.`table_name` = ' . $sql->escape($tableName) .
     $filterWhere;
 
 $userQuery = 'SELECT
         distinct `user`
-    FROM ' . rex::getTable('yform_history') . ' h
+    FROM ' . $historyTable . ' h
     WHERE
-        `table_name` = ' . $sql->escape($this->table->getTableName());
+        `table_name` = ' . $sql->escape($tableName);
 
 $list = rex_list::factory($listQuery, defaultSort: [
     'hid' => 'desc',
     'timestamp' => 'desc',
 ]);
+$list->addTableAttribute('class', 'yform-history-list');
 
 $users = $sql->getArray($userQuery);
 $users = array_combine(array_column($users, 'user'), array_column($users, 'user'));
 
-$list->addParam('table_name', $this->table->getTableName());
+$list->addParam('table_name', $tableName);
 $list->addParam('func', 'history');
-$list->addParam('_csrf_token', rex_csrf_token::factory($_csrf_key)->getValue());
+$list->addParam('_csrf_token', $csrfToken->getValue());
 
-if ($filterDataset) {
+if ($isDatasetHistory) {
     $list->addParam('filter_dataset', 1);
     $list->addParam('data_id', $datasetId);
 }
 
-if ($historySearchId) {
+if ($historySearchId > 0) {
     $list->addParam('historySearchId', $historySearchId);
 }
 
-if ($historySearchDate) {
+if ('' !== $historySearchDate) {
     $list->addParam('historySearchDate', $historySearchDate);
 }
 
-if ($historySearchUser) {
+if ('' !== $historySearchUser) {
     $list->addParam('historySearchUser', $historySearchUser);
 }
 
-if ($historySearchAction) {
+if ('' !== $historySearchAction) {
     $list->addParam('historySearchAction', $historySearchAction);
 }
 
-$list->removeColumn('id');
-
+$list->setColumnLabel('hid', rex_i18n::msg('yform_id'));
 $list->setColumnLabel('dataset_id', rex_i18n::msg('yform_history_dataset_id'));
 $list->setColumnLabel('title', rex_i18n::msg('yform_history_dataset'));
 $list->setColumnFormat('title', 'custom', static function (array $params) {
@@ -205,7 +166,7 @@ $list->setColumnFormat('title', 'custom', static function (array $params) {
     if (isset($result[0])) {
         $title = $result[0]['value'];
         if (mb_strlen($title) > 50) {
-            $title = substr($title, 0, 50) . '…';
+            $title = mb_substr($title, 0, 50) . '…';
         }
     }
     return rex_escape($title);
@@ -217,6 +178,7 @@ $list->setColumnFormat('action', 'custom', static function (array $params) {
         rex_yform_manager_dataset::ACTION_CREATE => 'success',
         rex_yform_manager_dataset::ACTION_UPDATE => 'primary',
         rex_yform_manager_dataset::ACTION_DELETE => 'danger',
+        rex_yform_manager_dataset::ACTION_RESTORE => 'warning',
     ];
     $class = $classes[$params['subject']] ?? 'default';
     return sprintf('<span class="label label-%s">%s</span>', $class, rex_i18n::msg('yform_history_action_' . $params['subject']));
@@ -229,13 +191,113 @@ $list->setColumnFormat('timestamp', 'custom', static function (array $params) {
     return (new DateTime($params['subject']))->format('d.m.Y H:i:s');
 });
 
-$list->addColumn('view', '<i class="rex-icon fa-eye"></i> ' . rex_i18n::msg('yform_history_view'), -1, ['<th></th>', '<td class="rex-table-action">###VALUE###</td>']);
-$list->setColumnParams('view', ['subfunc' => 'view', 'data_id' => '###dataset_id###', 'history_id' => '###hid###']);
-$list->addLinkAttribute('view', 'data-toggle', 'modal');
-$list->addLinkAttribute('view', 'data-target', '#rex-yform-history-modal');
+$actionParams = ['data_id' => '###dataset_id###', 'history_id' => '###hid###'];
+$restoreLabel = '<i class="rex-icon fa-undo"></i> ' . rex_i18n::msg('yform_history_restore');
+$noValue = '<span class="text-muted">–</span>';
 
-$list->addColumn('restore', '<i class="rex-icon fa-undo"></i> ' . rex_i18n::msg('yform_history_restore'), -1, ['<th></th>', '<td class="rex-table-action">###VALUE###</td>']);
-$list->setColumnParams('restore', ['subfunc' => 'restore', 'data_id' => '###dataset_id###', 'history_id' => '###hid###'] + rex_csrf_token::factory($_csrf_key)->getUrlParams());
+// current values of a dataset, null if it does not exist (anymore)
+$currentValuesOf = static function (int $id) use ($tableName): ?array {
+    /** @var array<int, array<string, string>|null> $cache */
+    static $cache = [];
+
+    if ($id <= 0) {
+        return null;
+    }
+    if (!array_key_exists($id, $cache)) {
+        $current = rex_yform_manager_dataset::getRaw($id, $tableName);
+        $cache[$id] = $current->exists() ? $current->getSnapshotData() : null;
+    }
+
+    return $cache[$id];
+};
+
+// changes between a history entry and the current state of its dataset, null if the dataset does not exist anymore
+$changesToCurrent = static function (rex_list $list) use ($currentValuesOf, $table): ?array {
+    /** @var array<int, array{changed: list<string>, added: list<string>, removed: list<string>, automatic: list<string>}> $cache */
+    static $cache = [];
+
+    $currentValues = $currentValuesOf((int) $list->getValue('dataset_id'));
+    if (null === $currentValues) {
+        return null;
+    }
+
+    $hid = (int) $list->getValue('hid');
+
+    return $cache[$hid] ??= rex_yform_manager_history::getChanges(rex_yform_manager_history::getSnapshotValues($hid), $currentValues, $table);
+};
+
+// an entry matches the current version if nothing but the fields logging the saving itself (datestamp, be_user) differs
+$isCurrent = static function (rex_list $list) use ($changesToCurrent): bool {
+    $changes = $changesToCurrent($list);
+
+    return null !== $changes && [] === $changes['changed'] && [] === $changes['added'] && [] === $changes['removed'];
+};
+
+$list->removeColumn('previous_hid');
+
+if ($isDatasetHistory) {
+    // the dataset id is part of the headline and of the list params
+    $list->removeColumn('dataset_id');
+    $actionParams['data_id'] = $datasetId;
+
+    $list->setRowAttributes(static function (rex_list $list) use ($isCurrent): string {
+        return $isCurrent($list) ? 'class="yform-history-current"' : '';
+    });
+
+    $list->setColumnLabel('revision', rex_i18n::msg('yform_history_revision'));
+} else {
+    // link to the history of the single dataset
+    $list->setColumnParams('dataset_id', ['filter_dataset' => 1, 'data_id' => '###dataset_id###']);
+}
+
+$list->addColumn('changes_to_previous', '', -1, ['<th>' . rex_i18n::msg('yform_history_diff_to_previous') . '</th>', '<td>###VALUE###</td>']);
+$list->setColumnFormat('changes_to_previous', 'custom', static function (array $params) use ($table, $noValue) {
+    /** @var rex_list $list */
+    $list = $params['list'];
+    $previousHid = (int) $list->getValue('previous_hid');
+    if ($previousHid <= 0) {
+        return $noValue;
+    }
+
+    return rex_yform_manager_history::formatChanges(rex_yform_manager_history::getChanges(
+        rex_yform_manager_history::getSnapshotValues($previousHid),
+        rex_yform_manager_history::getSnapshotValues((int) $list->getValue('hid')),
+        $table,
+    ));
+});
+
+$list->addColumn('changes_to_current', '', -1, ['<th>' . rex_i18n::msg('yform_history_diff_to_current') . '</th>', '<td>###VALUE###</td>']);
+$list->setColumnFormat('changes_to_current', 'custom', static function (array $params) use ($changesToCurrent, $isCurrent, $noValue) {
+    /** @var rex_list $list */
+    $list = $params['list'];
+    $changes = $changesToCurrent($list);
+    if (null === $changes) {
+        return $noValue;
+    }
+    if ($isCurrent($list)) {
+        return '<span class="yform-history-current-hint">' . rex_i18n::msg('yform_history_is_current_dataset') . '</span>';
+    }
+
+    return rex_yform_manager_history::formatChanges($changes);
+});
+
+$list->addColumn('view', '<i class="rex-icon fa-eye"></i> ' . rex_i18n::msg('yform_history_view'), -1, ['<th></th>', '<td class="rex-table-action">###VALUE###</td>']);
+// the content of the modal is loaded via rex_api_yform_manager_history_view (see assets/history.js)
+$list->setColumnParams('view', [rex_api_function::REQ_CALL_PARAM => 'yform_manager_history_view', 'filter_dataset' => (int) $filterDataset] + $actionParams);
+$list->addLinkAttribute('view', 'class', 'yform-history-view');
+$list->addLinkAttribute('view', 'data-pjax', 'false');
+
+$list->addColumn('restore', $restoreLabel, -1, ['<th></th>', '<td class="rex-table-action">###VALUE###</td>']);
+$list->setColumnParams('restore', ['subfunc' => 'restore'] + $actionParams + $csrfToken->getUrlParams());
+$list->addLinkAttribute('restore', 'data-confirm', rex_i18n::msg('yform_history_restore_confirm'));
+
+// restoring the version the dataset already has would change nothing
+$list->setColumnFormat('restore', 'custom', static function (array $params) use ($isCurrent, $restoreLabel) {
+    /** @var rex_list $list */
+    $list = $params['list'];
+
+    return $isCurrent($list) ? '' : $list->getColumnLink('restore', $restoreLabel);
+});
 
 $content = $list->get();
 
@@ -246,14 +308,14 @@ if (rex::getUser()->isAdmin()) {
 
     $item = [];
     $item['label'] = rex_i18n::msg('yform_history_delete_older_3_months');
-    $item['url'] = $list->getUrl(['subfunc' => 'delete_old'] + rex_csrf_token::factory($_csrf_key)->getUrlParams());
+    $item['url'] = $list->getUrl(['subfunc' => 'delete_old'] + $csrfToken->getUrlParams());
     $item['attributes']['class'][] = 'btn-delete';
     $item['attributes']['onclick'][] = 'return confirm(\'' . rex_i18n::msg('yform_history_delete_confirm') . '\');';
     $buttons[] = $item;
 
     $item = [];
     $item['label'] = rex_i18n::msg('yform_history_delete_all');
-    $item['url'] = $list->getUrl(['subfunc' => 'delete_all'] + rex_csrf_token::factory($_csrf_key)->getUrlParams());
+    $item['url'] = $list->getUrl(['subfunc' => 'delete_all'] + $csrfToken->getUrlParams());
     $item['attributes']['class'][] = 'btn-delete';
     $item['attributes']['onclick'][] = 'return confirm(\'' . rex_i18n::msg('yform_history_delete_confirm') . '\');';
     $buttons[] = $item;
@@ -269,18 +331,18 @@ $historySearchForm->setObjectparams('form_action', $list->getUrl());
 $historySearchForm->setObjectparams('form_showformafterupdate', true);
 $historySearchForm->setObjectparams('real_field_names', true);
 $historySearchForm->setObjectparams('csrf_protection', false);
-$historySearchForm->setHiddenField('_csrf_token', rex_csrf_token::factory($_csrf_key)->getValue());
+$historySearchForm->setHiddenField('_csrf_token', $csrfToken->getValue());
 
-if (!$datasetId) {
+if (!$isDatasetHistory) {
     $historySearchForm->setValueField('text', [
         'name' => 'historySearchId',
-        'label' => 'id',
+        'label' => rex_i18n::msg('yform_history_dataset_id'),
     ]);
 }
 
 $historySearchForm->setValueField('date', [
     'name' => 'historySearchDate',
-    'label' => 'Date',
+    'label' => rex_i18n::msg('yform_history_timestamp'),
     'widget' => 'input:text',
     'current_date' => true,
     'notice' => rex_i18n::msg('yform_manager_history_date_notice'),
@@ -288,18 +350,19 @@ $historySearchForm->setValueField('date', [
 ]);
 $historySearchForm->setValueField('choice', [
     'name' => 'historySearchAction',
-    'label' => 'Action',
+    'label' => rex_i18n::msg('yform_history_action'),
     'choices' => [
         '' => rex_i18n::msg('yform_manager_actions_all'),
         rex_yform_manager_dataset::ACTION_CREATE => rex_i18n::msg('yform_history_action_' . rex_yform_manager_dataset::ACTION_CREATE),
         rex_yform_manager_dataset::ACTION_UPDATE => rex_i18n::msg('yform_history_action_' . rex_yform_manager_dataset::ACTION_UPDATE),
         rex_yform_manager_dataset::ACTION_DELETE => rex_i18n::msg('yform_history_action_' . rex_yform_manager_dataset::ACTION_DELETE),
+        rex_yform_manager_dataset::ACTION_RESTORE => rex_i18n::msg('yform_history_action_' . rex_yform_manager_dataset::ACTION_RESTORE),
     ],
 ]);
 
 $historySearchForm->setValueField('choice', [
     'name' => 'historySearchUser',
-    'label' => 'User',
+    'label' => rex_i18n::msg('yform_history_user'),
     'choices' => array_merge(
         ['' => rex_i18n::msg('yform_manager_users_all')],
         $users,
@@ -313,7 +376,11 @@ $fragment->setVar('body', $historySearchForm->getForm(), false);
 $searchForm = $fragment->parse('core/page/section.php');
 
 $fragment = new rex_fragment();
-$fragment->setVar('title', rex_i18n::msg('yform_history'));
+if ($isDatasetHistory) {
+    $fragment->setVar('title', rex_i18n::msg('yform_history_title', $datasetId));
+} else {
+    $fragment->setVar('title', rex_i18n::msg('yform_history'));
+}
 $fragment->setVar('options', $options, false);
 $fragment->setVar('content', $content, false);
 $searchList = $fragment->parse('core/page/section.php');

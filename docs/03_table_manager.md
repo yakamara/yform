@@ -83,7 +83,17 @@ Als Werte werden die IDs der Datensätze ausgegeben. Diese können dann beliebig
 
 Datensätze können manuell exportiert werden, sofern die Tabelle im Table Manager konfiguriert ist. Außerdem lässt sich über das Cronjob-Addon ein regelmäßiger Datenbank-Export einrichten.
 
-Und es gibt ein neues History-Plugin, mit dem Änderungen an Datensätzen nachverfolgt werden können.
+### Historie
+
+Ist für eine Tabelle die Option „Historie anlegen“ aktiviert, wird bei jedem Erstellen, Bearbeiten, Löschen und Wiederherstellen eines Datensatzes ein Eintrag mit allen Feldwerten gespeichert. Speichern ohne inhaltliche Änderung erzeugt keinen Eintrag.
+
+* Die Historie der ganzen Tabelle ist über den Button „Historie“ oberhalb der Datenliste erreichbar, die eines einzelnen Datensatzes über dessen Funktionen-Menü oder per Klick auf die Datensatz-ID in der tabellenweiten Historie. So lässt sich auch die Historie bereits gelöschter Datensätze öffnen.
+* Die Listen zeigen pro Eintrag, wie viele Felder sich gegenüber der vorherigen und gegenüber der aktuellen Version unterscheiden, zum Beispiel `3 (+1 neu, −1 entfernt, +1 automatisch)`. Als „automatisch“ gelten Felder vom Typ `datestamp` und `be_user`.
+* „ansehen“ öffnet den feldweisen Vergleich eines Eintrags mit der vorherigen oder der aktuellen Version.
+* „zurücksetzen“ stellt die Werte eines Eintrags wieder her. Das funktioniert auch für gelöschte Datensätze, sie werden mit ihrer alten ID neu angelegt.
+* Administratoren können die Historie einer Tabelle löschen (komplett oder älter als 3 Monate). Für regelmäßiges Aufräumen gibt es den Cronjob-Typ „YForm Historie löschen“.
+
+Im eigenen Code lässt sich ein Stand über `rex_yform_manager_dataset::restoreSnapshot($historyId)` wiederherstellen. Mit `setHistoryEnabled(false)` wird für einen Datensatz beim Speichern kein Eintrag geschrieben.
 
 ### Für Entwickler: Table Manager erweitern
 

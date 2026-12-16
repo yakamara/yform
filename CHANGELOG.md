@@ -1,6 +1,25 @@
 Changelog
 =========
 
+Unveröffentlicht
+----------------
+
+### Neu
+
+* Historie im Table Manager überarbeitet (Nachfolger von #1502, @bitshiftersgmbh):
+    * Die Listen zeigen pro Eintrag die Anzahl der Änderungen zur vorherigen und zur aktuellen Version, die Historie eines einzelnen Datensatzes zusätzlich die Revision. Revision und Vorgänger werden pro Zeile ermittelt und sind damit unabhängig von Sortierung, Paging und Suche.
+    * Die Detailansicht vergleicht einen Eintrag feldweise mit der vorherigen oder der aktuellen Version (alt links, neu rechts), gruppiert nach geänderten, automatisch gepflegten, nicht erfassten, entfernten und unveränderten Feldern. `text`- und `textarea`-Felder werden wortweise verglichen.
+    * Einträge, die der aktuellen Version entsprechen, sind gekennzeichnet. Felder vom Typ `datestamp` und `be_user` gelten als automatisch gepflegt, werden getrennt gezählt und bleiben dabei unberücksichtigt.
+    * Wiederherstellen funktioniert jetzt für bestehende und für gelöschte Datensätze (der Datensatz wird mit seiner alten ID neu angelegt) und wird als eigene Aktion `restore` protokolliert (#403).
+    * Speichern ohne inhaltliche Änderung erzeugt keinen weiteren Historien-Eintrag (#1307).
+    * Neu: `rex_yform_manager_dataset::ACTION_RESTORE`, `getSnapshotData()`, `hasChangesSinceLastSnapshot()` sowie die Klasse `rex_yform_manager_history`.
+    * Übersetzungen in de, en, es, sv und pt_br ergänzt.
+
+### Korrekturen
+
+* `rex_yform_manager_dataset::restoreSnapshot()` lehnt Historien-Einträge ab, die zu einer anderen Tabelle oder einem anderen Datensatz gehören.
+* Wiederherstellen und Löschen in der Historie prüfen den CSRF-Token.
+
 Version 5.0.2 - 12.05.2026
 --------------------------
 
