@@ -449,6 +449,10 @@ yform_manager_table_features = Activated options
 
 yform_manager_type_id = Type
 yform_manager_type_name = Type name
+yform_manager_type_unknown = unknown
+yform_manager_actions_all = All actions
+yform_manager_users_all = All users
+yform_manager_history_date_notice = All entries up to and including this date are displayed
 
 yform_manager_tableset = Table set
 yform_manager_table = Table
@@ -603,6 +607,29 @@ yform_history_delete_all = completely
 yform_history_delete_older_3_months = older than 3 months
 yform_history_delete_confirm = Delete History?
 yform_history_delete_success = History records deleted.
+yform_history_title = History of record {0}
+yform_history_dataset_current = Current version
+yform_history_dataset_deleted = The record does not exist anymore. It can be restored from a history entry.
+yform_history_action_restore = restored
+yform_history_restore_confirm = Really revert the record to this version?
+yform_history_restore_deleted = Restore deleted record with this version
+yform_history_restore_snapshot_missing = The history entry was not found or does not belong to this record.
+yform_history_revision = Revision
+yform_history_is_current_dataset = matches the current version
+yform_history_diff_headline_changed = Changed values
+yform_history_diff_headline_automatic = Automatically maintained fields
+yform_history_diff_headline_unchanged = Unchanged values
+yform_history_diff_headline_added = Fields not recorded in this version
+yform_history_diff_headline_added_previous = Fields not recorded in the previous version
+yform_history_diff_headline_removed = Removed fields
+yform_history_diff_headline_values = Values of this version
+yform_history_diff_to_current = Changes (to current)
+yform_history_diff_to_previous = Changes (to previous)
+yform_history_diff_added = new
+yform_history_diff_removed = removed
+yform_history_diff_automatic = automatic
+yform_history_diff_not_yet_existing = not recorded
+yform_history_diff_no_longer_existing = field no longer exists
 
 yform_manager_show_form_notation = Form code
 

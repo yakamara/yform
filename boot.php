@@ -16,6 +16,7 @@ if (rex::isBackend() && rex::getUser()) {
     rex_view::addJsFile($this->getAssetsUrl('manager.js'));
     rex_view::addJsFile($this->getAssetsUrl('relations.js'));
     rex_view::addJsFile($this->getAssetsUrl('widget.js'));
+    rex_view::addJsFile($this->getAssetsUrl('history.js'));
 
     // Tools
     rex_view::addJsFile($this->getAssetsUrl('daterangepicker/moment.min.js'));
@@ -156,7 +157,10 @@ rex_extension::register('YFORM_SAVED', static function (rex_extension_point $ep)
 
     if ($table->hasHistory() && $dataset->isHistoryEnabled()) {
         $action = 'insert' === $ep->getParam('action') ? rex_yform_manager_dataset::ACTION_CREATE : rex_yform_manager_dataset::ACTION_UPDATE;
-        $dataset->makeSnapshot($action);
+        // saving without any change does not need a further history entry
+        if (rex_yform_manager_dataset::ACTION_CREATE === $action || $dataset->hasChangesSinceLastSnapshot()) {
+            $dataset->makeSnapshot($action);
+        }
     }
 });
 

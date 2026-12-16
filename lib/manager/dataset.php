@@ -7,6 +7,7 @@ class rex_yform_manager_dataset
     public const ACTION_CREATE = 'create';
     public const ACTION_UPDATE = 'update';
     public const ACTION_DELETE = 'delete';
+    public const ACTION_RESTORE = 'restore';
 
     private static bool $debug = false;
 
@@ -561,8 +562,8 @@ class rex_yform_manager_dataset
      */
     public function makeSnapshot(string $action): void
     {
-        if (!in_array($action, [self::ACTION_CREATE, self::ACTION_UPDATE, self::ACTION_DELETE])) {
-            throw new InvalidArgumentException(sprintf('Unknown action "%s", allowed actions are %s::ACTION_CREATE, ::ACTION_UPDATE and ::ACTION_DELETE', $action, __CLASS__));
+        if (!in_array($action, [self::ACTION_CREATE, self::ACTION_UPDATE, self::ACTION_DELETE, self::ACTION_RESTORE], true)) {
+            throw new InvalidArgumentException(sprintf('Unknown action "%s", allowed actions are %s::ACTION_CREATE, ::ACTION_UPDATE, ::ACTION_DELETE and ::ACTION_RESTORE', $action, __CLASS__));
         }
 
         $user = rex::getEnvironment();
@@ -583,24 +584,57 @@ class rex_yform_manager_dataset
             ->setValue('timestamp', $sql::datetime())
             ->insert();
 
-        $historyId = $sql->getLastId();
+        $historyId = (int) $sql->getLastId();
 
+        $inserts = [];
+        foreach ($this->getSnapshotData() as $fieldName => $value) {
+            $inserts[] = sprintf(
+                '(%d, %s, %s)',
+                $historyId,
+                $sql->escape($fieldName),
+                $sql->escape($value),
+            );
+        }
+
+        if ($inserts) {
+            $sql->setQuery('INSERT INTO ' . rex::getTable('yform_history_field') . ' (`history_id`, `field`, `value`) VALUES ' . implode(', ', $inserts));
+        }
+    }
+
+    /**
+     * Returns the currently stored values of the dataset in the form they are written to a history snapshot.
+     *
+     * Fields without a value (`null`) are not part of a snapshot.
+     *
+     * @return array<string, string>
+     */
+    public function getSnapshotData(): array
+    {
+        if (!$this->id) {
+            return [];
+        }
+
+        $sql = rex_sql::factory();
+        $sql->setDebug(self::$debug);
         $sql
             ->setTable($this->table)
             ->setWhere(['id' => $this->id])
             ->select();
 
-        $inserts = [];
+        if (!$sql->getRows()) {
+            return [];
+        }
+
+        $data = [];
         foreach ($this->getFields() as $field) {
             $fieldName = $field->getName();
-            $fieldObject = $field->getObject();
 
-            if ('id' === $fieldName) {
+            if ('id' === $fieldName || 'value' != $field->getType()) {
                 continue;
             }
 
-            $value = @$sql->getValue($fieldName);
-            if ('rex_yform_value_be_manager_relation' == $fieldObject::class && !$value) {
+            $value = $sql->hasValue($fieldName) ? $sql->getValue($fieldName) : null;
+            if ('be_manager_relation' === $field->getTypeName() && !$value) {
                 $collection = $this->getRelatedCollection($fieldName);
                 $values = [];
                 foreach ($collection as $item) {
@@ -609,23 +643,59 @@ class rex_yform_manager_dataset
                 $value = implode(',', $values);
             }
 
-            if ('value' == $field->getType() && null !== $value) {
-                $inserts[] = sprintf(
-                    '(%d, %s, %s)',
-                    $historyId,
-                    $sql->escape($fieldName),
-                    $sql->escape((string) $value),
-                );
+            if (null !== $value) {
+                $data[$fieldName] = (string) $value;
             }
         }
 
-        $sql->setQuery('INSERT INTO ' . rex::getTable('yform_history_field') . ' (`history_id`, `field`, `value`) VALUES ' . implode(', ', $inserts));
+        return $data;
     }
 
+    /**
+     * Checks whether the stored data differs from the latest history snapshot of this dataset.
+     *
+     * Fields which only log the saving itself (see rex_yform_manager_history::IGNORED_FIELD_TYPES) are not considered.
+     */
+    public function hasChangesSinceLastSnapshot(): bool
+    {
+        if (!$this->id) {
+            return true;
+        }
+
+        $latest = rex_yform_manager_history::getLatestSnapshot($this->table, $this->id);
+        if (null === $latest || self::ACTION_DELETE === $latest['action']) {
+            return true;
+        }
+
+        return rex_yform_manager_history::hasRelevantChanges(
+            rex_yform_manager_history::getSnapshotValues($latest['id']),
+            $this->getSnapshotData(),
+            $this->getTable(),
+        );
+    }
+
+    /**
+     * Restores the values of a history snapshot.
+     *
+     * Works for existing datasets (reset to an older revision) as well as for deleted ones (the dataset is recreated with its former id).
+     */
     public function restoreSnapshot(int $snapshotId): bool
     {
         $sql = rex_sql::factory();
         $sql->setDebug(self::$debug);
+
+        $where = 'id = :id AND table_name = :table';
+        $params = ['id' => $snapshotId, 'table' => $this->table];
+        if ($this->id) {
+            $where .= ' AND dataset_id = :dataset';
+            $params['dataset'] = $this->id;
+        }
+
+        if (!$sql->getArray(sprintf('SELECT id FROM %s WHERE %s LIMIT 1', rex::getTable('yform_history'), $where), $params)) {
+            $this->messages = [rex_i18n::msg('yform_history_restore_snapshot_missing')];
+            return false;
+        }
+
         $values = [];
         foreach ($sql->getArray(sprintf('SELECT * FROM %s WHERE history_id = %d', rex::getTable('yform_history_field'), $snapshotId)) as $value) {
             $values[$value['field']] = $value['value'];
@@ -638,7 +708,20 @@ class rex_yform_manager_dataset
             }
         }
 
-        return $this->save();
+        // the restore gets its own history entry instead of the usual "create"/"update" one
+        $historyEnabled = $this->historyEnabled;
+        $this->historyEnabled = false;
+        try {
+            $success = $this->save();
+        } finally {
+            $this->historyEnabled = $historyEnabled;
+        }
+
+        if ($success && $historyEnabled && $this->getTable()->hasHistory()) {
+            $this->makeSnapshot(self::ACTION_RESTORE);
+        }
+
+        return $success;
     }
 
     public function isHistoryEnabled(): bool
