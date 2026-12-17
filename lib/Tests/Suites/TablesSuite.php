@@ -267,6 +267,31 @@ final class TablesSuite extends AbstractTestSuite
         $this->assertSame(0, (int) $remaining[0]['c'], 'removeTable must purge ALL field rows, including orphans.');
     }
 
+    public function testSetTableFieldUpdatesFieldWithUnavailableType(): void
+    {
+        // Issue #1575: setTableField() looked up the existing field via
+        // getFields(), which skips rows whose type-class isn't autoloadable.
+        // Every tableset import then inserted the field again.
+        $table = $this->createTestTable('orphan_import', [
+            ['type_id' => 'value', 'type_name' => 'text', 'name' => 'title', 'label' => 'T', 'prio' => 1],
+        ]);
+        $tableName = $table->getTableName();
+
+        $field = ['type_id' => 'value', 'type_name' => 'nonexistent_custom_type_xyz', 'name' => 'ghost_field', 'label' => 'Ghost', 'prio' => 99];
+
+        rex_yform_manager_table_api::setTableField($tableName, $field);
+        rex_yform_manager_table::deleteCache();
+        rex_yform_manager_table_api::setTableField($tableName, ['label' => 'Ghost updated'] + $field);
+        rex_yform_manager_table::deleteCache();
+
+        $rows = rex_sql::factory()->getArray(
+            'SELECT label FROM ' . rex_yform_manager_field::table() . ' WHERE table_name = :t AND name = :n',
+            [':t' => $tableName, ':n' => 'ghost_field'],
+        );
+        $this->assertCount(1, $rows, 'Re-import must update the existing row instead of inserting a duplicate.');
+        $this->assertSame('Ghost updated', $rows[0]['label']);
+    }
+
     public function testReImportPreservesLocalFieldPrio(): void
     {
         // Issue #1408: re-importing a tableset must not clobber the user's
