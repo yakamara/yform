@@ -509,6 +509,7 @@ yform_delete = delete
 yform_delete_definitions = delete definitions
 yform_delete_definitions_info = Database table will be preserved
 yform_search = search
+yform_search_reset = reset
 yform_export = export
 yform_import = import
 yform_datadeleted = Record deleted

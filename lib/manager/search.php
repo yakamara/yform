@@ -83,6 +83,10 @@ class rex_yform_manager_search
             return '';
         }
         $yform = $this->getYForm();
+        if ([] !== $this->getSearchVars()) {
+            $url = $this->scriptPath . '?' . http_build_query(array_merge($this->linkVars, ['start' => 0]), '', '&');
+            $yform->setValueField('html', ['yform_search_reset', '', ' <a class="btn btn-link" href="' . rex_escape($url) . '">' . rex_i18n::msg('yform_search_reset') . '</a>']);
+        }
         return $yform->getForm();
     }
 
