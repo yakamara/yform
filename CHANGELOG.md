@@ -4,10 +4,27 @@ Changelog
 Version 5.0.3 - XX.XX.2026
 --------------------------
 
+### Sicherheit
+
+* Datenseite: Löschen, Tabelle leeren, Import, Massenbearbeitung und Historie werden bei ungültigem CSRF-Token nicht mehr ausgeführt, vorher erschien nur eine Fehlermeldung (#1613, #1622, @tyrant88).
+
+### Verbesserungen
+
+* Datenliste: Bei aktiver Suche gibt es neben dem Suchen-Button einen Link „zurücksetzen“, der die Suchwerte leert und Filter sowie Popup-Zustand beibehält (#1618, @tyrant88).
+
 ### Korrekturen
 
+* `rex_yform_manager_table_api::setTableField()` sucht vorhandene Felder direkt in `rex_yform_field`, damit Felder mit nicht ladbarem Feldtyp beim Tableset-Import nicht erneut angelegt werden (#1575, #1621, @tyrant88).
+* `upload`: Das Dateifeld bekommt kein `required`-Attribut mehr, wenn bereits eine Datei vorhanden ist, die Prüfung auf dem Server bleibt (#1510, #1620, @tyrant88).
+* `choice`: Bei negativen Werten bleibt das Minus in der ID erhalten, damit z. B. `1` und `-1` keine doppelte ID mehr bekommen (#1224, #1619, @tyrant88).
+* `be_table`: Die Felder der Tabellenzeilen bekommen eindeutige IDs ohne eckige Klammern (#1531, #1623, @tyrant88).
+* `validate|customfunction`: Der im Table Manager gewählte Zeitpunkt `pre`/`post` wird wieder beachtet, bestehende Felder müssen dafür einmal neu gespeichert werden (#1616, @tyrant88).
 * `rex_yform_value_google_geocode` crasht beim Speichern eines neuen Datensatzes nicht mehr: `explode()` bekam ohne Wert `null` (deprecated seit PHP 8.1) — im Debug-Modus wurde daraus eine Exception und die Transaktion brach ab. Wert und Default werden jetzt als String behandelt.
 * `rex_yform_value_date` und `rex_yform_value_datetime`: leere/`NULL`-Werte (nullable Spalten ohne Wert) werden in der Listenansicht jetzt als leer gerendert, statt `DateTime::createFromFormat()` mit `null` aufzurufen — das löste seit PHP 8.1 „Passing null to parameter #2 (\$datetime) of type string is deprecated" aus und ließ die Datensatz-Liste im Debug-Modus abbrechen.
+
+### Doku
+
+* Eigene Felder: Bei `choices` in `getDefinitions()` wird der Schlüssel gespeichert, ein Array ohne Schlüssel speichert daher den Index (#938, #1617, @tyrant88).
 
 Version 5.0.2 - 12.05.2026
 --------------------------
