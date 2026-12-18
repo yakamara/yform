@@ -95,7 +95,7 @@ class rex_yform_validate_customfunction extends rex_yform_validate_abstract
                 'function' => ['type' => 'text',  'label' => rex_i18n::msg('yform_validate_customfunction_function')],
                 'params' => ['type' => 'text',   'label' => rex_i18n::msg('yform_validate_customfunction_params')],
                 'message' => ['type' => 'text',   'label' => rex_i18n::msg('yform_validate_customfunction_message')],
-                'validate_type' => ['type' => 'choice',   'label' => rex_i18n::msg('yform_validate_customfunction_type'), 'choices' => ['normal', 'pre', 'post'], 'default' => 'normal'],
+                'validate_type' => ['type' => 'choice',   'label' => rex_i18n::msg('yform_validate_customfunction_type'), 'choices' => ['normal' => 'normal', 'pre' => 'pre', 'post' => 'post'], 'default' => 'normal'],
             ],
             'description' => rex_i18n::msg('yform_validate_customfunction_description'),
             'multi_edit' => false,
