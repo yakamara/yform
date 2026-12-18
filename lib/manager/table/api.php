@@ -196,7 +196,14 @@ class rex_yform_manager_table_api
             $fieldIdentifier['type_name'] = $table_field['type_name'];
         }
 
-        $currentFields = rex_yform_manager_table::get($table_name)->getFields($fieldIdentifier);
+        $currentFieldsSql = rex_sql::factory();
+        $currentFieldsWhere = ['table_name = :table_name'];
+        $currentFieldsParams = [':table_name' => $table_name];
+        foreach ($fieldIdentifier as $field => $value) {
+            $currentFieldsWhere[] = $currentFieldsSql->escapeIdentifier($field) . ' = :' . $field;
+            $currentFieldsParams[':' . $field] = $value;
+        }
+        $currentFields = $currentFieldsSql->getArray('SELECT id FROM ' . rex_yform_manager_field::table() . ' WHERE ' . implode(' AND ', $currentFieldsWhere), $currentFieldsParams);
 
         // validate specials
         if ('validate' == $table_field['type_id']) {
