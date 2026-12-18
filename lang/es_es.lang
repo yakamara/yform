@@ -498,6 +498,7 @@ yform_delete = Borrar
 yform_delete_definitions = Eliminar definiciones
 yform_delete_definitions_info = Tabla de base de datos se conserva
 yform_search = Búsqueda
+yform_search_reset = Restablecer
 yform_export = Exportación
 yform_import = Importación
 yform_datadeleted = El registro ha sido eliminado

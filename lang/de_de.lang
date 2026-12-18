@@ -532,6 +532,7 @@ yform_delete = löschen
 yform_delete_definitions = Schema löschen
 yform_delete_definitions_info = Datenbanktabelle bleibt erhalten
 yform_search = suchen
+yform_search_reset = zurücksetzen
 yform_export = exportieren
 yform_import = importieren
 yform_datadeleted = Datensatz wurde gelöscht
