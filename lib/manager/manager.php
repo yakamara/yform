@@ -185,13 +185,14 @@ class rex_yform_manager
             $func = ('edit' != $func) ? '' : 'edit';
         }
 
-        if ('' != $func) {
-            if (!rex_csrf_token::factory($_csrf_key)->isValid()) {
-                $mainMessages[] = [
-                    'type' => 'error',
-                    'message' => rex_i18n::msg('csrf_token_invalid'),
-                ];
-            }
+        if (in_array($func, ['delete', 'dataset_delete', 'truncate_table', 'collection_edit', 'import', 'history'], true)
+            && !rex_csrf_token::factory($_csrf_key)->isValid()
+        ) {
+            $mainMessages[] = [
+                'type' => 'error',
+                'message' => rex_i18n::msg('csrf_token_invalid'),
+            ];
+            $func = '';
         }
 
         switch ($func) {
