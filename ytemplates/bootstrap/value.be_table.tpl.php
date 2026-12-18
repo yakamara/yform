@@ -52,7 +52,7 @@ $main_id = $this->params['this']->getObjectparams('main_id');
                     $field->params['this']->setObjectparams('form_name', $this->getParam('form_name') . '][' . $this->getId() . '][' . $data_index);
                     $field->params['this']->setObjectparams('form_ytemplate', $ytemplates);
                     $field->params['this']->setObjectparams('main_id', $main_id);
-                    $field->params['form_name'] = $field->getName();
+                    $field->params['form_name'] = $this->getParam('form_name') . '-' . $this->getId() . '-' . $data_index;
                     $field->params['form_label_type'] = 'html';
                     $field->params['send'] = false;
 
@@ -116,7 +116,7 @@ $main_id = $this->params['this']->getObjectparams('main_id');
                             $field->params['this']->setObjectparams('form_name', $this->getParam('form_name') . '][' . $this->getId() . '][{{FIELD_ID}}');
                             $field->params['this']->setObjectparams('form_ytemplate', $ytemplates);
                             $field->params['this']->setObjectparams('main_id', $main_id);
-                            $field->params['form_name'] = $field->getName();
+                            $field->params['form_name'] = $this->getParam('form_name') . '-' . $this->getId() . '-{{FIELD_ID}}';
                             $field->params['form_label_type'] = 'html';
                             $field->params['send'] = false;
 
