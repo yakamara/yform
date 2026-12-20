@@ -19,6 +19,12 @@ class rex_yform_value_php extends rex_yform_value_abstract
             $php = $label;
         }
 
+        // No dynamic PHP code in live mode (same rule as REX_VALUE[output=php] in the core).
+        if (rex::isLiveMode()) {
+            $this->params['form_output'][$this->getId()] = rex::isBackend() ? rex_view::error(rex_i18n::msg('yform_php_live_mode')) : '';
+            return;
+        }
+
         ob_start();
         eval('?>' . $php);
         $out = ob_get_clean();
@@ -57,6 +63,10 @@ class rex_yform_value_php extends rex_yform_value_abstract
         // BC
         if ('' == $php) {
             $php = $label;
+        }
+
+        if (rex::isLiveMode()) {
+            return '';
         }
 
         ob_start();

@@ -38,6 +38,9 @@ use function in_array;
  */
 final class ActionsSuite extends AbstractTestSuite
 {
+    /** Code for the php action tests: flips the callback flag. */
+    private const PHP_ACTION_CODE = '<?php \\' . self::class . '::$callbackFired = true; ?>';
+
     /** Flag set by testCallbackActionRuns. */
     public static bool $callbackFired = false;
 
@@ -172,6 +175,39 @@ final class ActionsSuite extends AbstractTestSuite
     {
         self::$callbackFired = true;
         ++self::$callbackCount;
+    }
+
+    // ---------- php ----------
+
+    private function runPhpAction(string $suffix): void
+    {
+        $yform = $this->freshForm($suffix);
+        $yform->setObjectparams('data', ['x' => 'unused']);
+        $yform->setValueField('text', ['x', 'X']);
+        $yform->setActionField('php', [self::PHP_ACTION_CODE]);
+        $yform->setFieldValue('send', [], '1');
+
+        $yform->getForm();
+    }
+
+    public function testPhpActionRuns(): void
+    {
+        $this->runPhpAction('php');
+
+        $this->assertTrue(self::$callbackFired);
+    }
+
+    public function testPhpActionIsNotExecutedInLiveMode(): void
+    {
+        $liveMode = rex::getProperty('live_mode');
+        rex::setProperty('live_mode', true);
+        try {
+            $this->runPhpAction('php_live');
+        } finally {
+            rex::setProperty('live_mode', $liveMode);
+        }
+
+        $this->assertFalse(self::$callbackFired, 'action|php must not run in live mode.');
     }
 
     // ---------- showtext ----------

@@ -1029,6 +1029,8 @@ $yform->setValueField('php', array("php","PHP","<? echo 'hallo welt'; ?>"));
 ###### Beispiel Pipe
 	php|php|PHP|<? echo 'hallo welt'; ?>|
 
+> **Hinweis**: Im Live-Mode von REDAXO (`live_mode: true`) wird der PHP-Code nicht ausgeführt. Das gilt ebenso für die Action `php`.
+
 ###### Beispiel E-Mail
 	REX_YFORM_DATA[field="php"]
 

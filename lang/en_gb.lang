@@ -120,6 +120,7 @@ yform_values_index_salt = Salt
 yform_values_integer_default = Default value
 yform_values_number_default = Default value
 yform_values_php_code = PHP code
+yform_php_live_mode = PHP code in YForm fields and actions is not executed in live mode.
 yform_values_radio_options = Radio buttons definition, comma separated.
 yform_values_radio_default = Default value
 yform_values_select_options = Select definition, comma separated.
