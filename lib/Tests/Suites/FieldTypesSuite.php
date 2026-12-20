@@ -16,6 +16,7 @@ use rex_yform_manager_table;
 use rex_yform_manager_table_api;
 use rex_yform_value_choice;
 use rex_yform_value_php;
+use rex_yform_value_prio;
 use Throwable;
 
 use function in_array;
@@ -442,5 +443,66 @@ final class FieldTypesSuite extends AbstractTestSuite
         ]]]);
 
         $this->assertSame('php-value-42', $listValue);
+    }
+
+    // ---------- prio ----------
+
+    public function testPrioPipeNotationKeepsAttributesAndNotice(): void
+    {
+        // prio|name|label|fields|scope|default|attributes|notice
+        $params = [];
+        $field = new rex_yform_value_prio();
+        $field->loadParams($params, ['prio', 'sort', 'Sortierung', 'title', '', '1', '{"class":"x"}', 'Hinweis']);
+
+        $this->assertSame('{"class":"x"}', $field->getElement('attributes'));
+        $this->assertSame('Hinweis', $field->getElement('notice'));
+        $this->assertFalse($field->getElement('label_expression'), 'New options must not shift the positional pipe notation.');
+    }
+
+    /**
+     * Runs a `prio` field against a table with two rows and returns its form output.
+     */
+    private function runPrio(string $labelExpression): string
+    {
+        $tableName = $this->fixtures->reserveTableName('prio_label');
+        rex_sql_table::get($tableName)
+            ->ensurePrimaryIdColumn()
+            ->ensureColumn(new rex_sql_column('firstname', 'varchar(191)'))
+            ->ensureColumn(new rex_sql_column('lastname', 'varchar(191)'))
+            ->ensureColumn(new rex_sql_column('prio', 'int(11)'))
+            ->ensure();
+        $this->trackFixture($tableName);
+
+        $sql = rex_sql::factory();
+        $sql->setQuery('DELETE FROM ' . $sql->escapeIdentifier($tableName));
+        $sql->setQuery('INSERT INTO ' . $sql->escapeIdentifier($tableName) . ' (firstname, lastname, prio) VALUES ("John", "Doe", 1), ("Jane", "Roe", 2)');
+
+        $yform = new rex_yform();
+        $yform->setObjectparams('form_name', 'prio_' . substr(uniqid(), -6));
+        $yform->setObjectparams('main_table', $tableName);
+        $yform->setObjectparams('csrf_protection', false);
+        $yform->setObjectparams('form_exit', false);
+        $yform->setValueField('prio', [
+            'name' => 'prio',
+            'label' => 'Prio',
+            'fields' => 'firstname,lastname',
+            'label_expression' => $labelExpression,
+        ]);
+        $yform->executeFields();
+
+        return implode('', $yform->objparams['form_output']);
+    }
+
+    public function testPrioLabelExpressionIsUsedAsLabel(): void
+    {
+        $output = $this->runPrio('CONCAT(lastname, ", ", firstname)');
+
+        $this->assertStringContains('Doe, John', $output);
+        $this->assertFalse(str_contains($output, 'John | Doe'), 'label_expression must replace the fields label.');
+    }
+
+    public function testPrioWithoutLabelExpressionUsesFields(): void
+    {
+        $this->assertStringContains('John | Doe', $this->runPrio(''));
     }
 }

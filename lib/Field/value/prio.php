@@ -25,17 +25,24 @@ class rex_yform_value_prio extends rex_yform_value_abstract
             if ($this->debug) {
                 $sql->setDebug();
             }
-            $fields = $this->getElement('fields');
-            if (!is_array($fields)) {
-                $fields = array_filter(explode(',', $fields));
+            $rawLabelExpression = $this->getElement('label_expression');
+            $labelExpression = is_array($rawLabelExpression) ? '' : trim((string) $rawLabelExpression);
+
+            if ('' !== $labelExpression) {
+                // the custom SQL expression replaces the selected fields
+                $selectFields = ['(' . $labelExpression . ') AS _prio_label'];
+                $labelFields = ['_prio_label'];
+            } else {
+                $labelFields = $this->getElement('fields');
+                if (!is_array($labelFields)) {
+                    $labelFields = array_filter(explode(',', $labelFields));
+                }
+                if (empty($labelFields)) {
+                    $labelFields = ['id'];
+                }
+                $selectFields = $labelFields;
             }
-            if (empty($fields)) {
-                $fields = ['id'];
-            }
-            $selectFields = [];
-            foreach ($fields as $field) {
-                $selectFields[] = $field;
-            }
+
             $sql->setQuery(sprintf(
                 'SELECT id, %s, %s as prio FROM %s%s ORDER BY %2$s',
                 implode(', ', $selectFields),
@@ -48,7 +55,7 @@ class rex_yform_value_prio extends rex_yform_value_abstract
                 if ($sql->getValue('id') != $this->params['main_id']) {
                     $prio = $sql->getValue('prio') + 1;
                     $label = [];
-                    foreach ($fields as $field) {
+                    foreach ($labelFields as $field) {
                         $label[] = rex_i18n::translate((string) $sql->getValue($field), false);
                     }
                     $options[$prio] = rex_i18n::msg('yform_prio_after', implode(' | ', $label));
@@ -88,7 +95,7 @@ class rex_yform_value_prio extends rex_yform_value_abstract
 
     public function getDescription(): string
     {
-        return 'prio|name|label|fields|scope|defaultwert';
+        return 'prio|name|label|fields|scope|defaultwert|attributes|notice|label_expression';
     }
 
     public function getDefinitions(): array
@@ -104,6 +111,7 @@ class rex_yform_value_prio extends rex_yform_value_abstract
                 'default' => ['type' => 'choice',       'label' => rex_i18n::msg('yform_values_prio_default'), 'choices' => [1 => 'Am Anfang', '' => 'Am Ende']],
                 'attributes' => ['type' => 'text',    'label' => rex_i18n::msg('yform_values_defaults_attributes'), 'notice' => rex_i18n::msg('yform_values_defaults_attributes_notice')],
                 'notice' => ['type' => 'text',        'label' => rex_i18n::msg('yform_values_defaults_notice')],
+                'label_expression' => ['type' => 'text', 'label' => rex_i18n::msg('yform_values_prio_label_expression'), 'notice' => rex_i18n::msg('yform_values_prio_label_expression_notice')],
             ],
             'description' => rex_i18n::msg('yform_values_prio_description'),
             'db_type' => ['int'],
