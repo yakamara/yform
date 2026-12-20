@@ -12,9 +12,14 @@ Version 5.0.3 - XX.XX.2026
 ### Verbesserungen
 
 * Datenliste: Bei aktiver Suche gibt es neben dem Suchen-Button einen Link „zurücksetzen“, der die Suchwerte leert und Filter sowie Popup-Zustand beibehält (#1618, @tyrant88).
+* Feldeditor: Wird er von einer AddOn-Seite aus geöffnet, führt „Datensätze anzeigen“ dorthin zurück statt in den Table Manager (#1600, @tyrant88).
+* `prio`: Neue Option `label_expression` – ein SQL-Ausdruck wie `CONCAT(lastname, ", ", firstname)` als Beschriftung im Sortier-Widget, er ersetzt „Anzeige“ (#1592, @tbaddade).
+* `datetime`: Neues Widget `input:datetime-local` mit nativem Datums- und Zeitwähler; Werte im Format `2026-12-20T14:30` werden angenommen statt als `0000-00-00 00:00:00` gespeichert (#1216, #1532, #1626, @ynamite).
+* `choice`: Neue Option „Art der Suche“ (UND/ODER) für die Backend-Suche bei Mehrfachauswahl (#943, #1537, #1627, @bitshiftersgmbh).
 
 ### Korrekturen
 
+* `choice`: Die Backend-Suche bei Einfachauswahl verknüpft mehrere gewählte Werte mit ODER, vorher gab es dabei nie einen Treffer (#1627).
 * `rex_yform_manager_table_api::setTableField()` sucht vorhandene Felder direkt in `rex_yform_field`, damit Felder mit nicht ladbarem Feldtyp beim Tableset-Import nicht erneut angelegt werden (#1575, #1621, @tyrant88).
 * `upload`: Das Dateifeld bekommt kein `required`-Attribut mehr, wenn bereits eine Datei vorhanden ist, die Prüfung auf dem Server bleibt (#1510, #1620, @tyrant88).
 * `choice`: Bei negativen Werten bleibt das Minus in der ID erhalten, damit z. B. `1` und `-1` keine doppelte ID mehr bekommen (#1224, #1619, @tyrant88).
