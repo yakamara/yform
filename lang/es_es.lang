@@ -232,7 +232,7 @@ yform_values_choice_placeholder_notice = Esta opción determina si una opción e
 yform_values_choice_preferred_choices = Opciones preferidas
 yform_values_choice_preferred_choices_notice = Esta opción mueve ciertas opciones a la parte superior de la lista, colocando un separador óptico entre ellas y el resto de las opciones.
 yform_values_choice_search_type_label = Tipo de búsqueda
-yform_values_choice_search_type_notice = se refiere a los filtros de búsqueda en las tablas del backend
+yform_values_choice_search_type_notice = Se aplica a la búsqueda en las tablas del backend con selección múltiple. Con selección única siempre se busca con OR.
 yform_values_choice_search_type_AND = Búsqueda AND (todos los valores seleccionados deben estar presentes)
 yform_values_choice_search_type_OR = Búsqueda OR (al menos uno de los valores seleccionados debe estar presente)
 

@@ -12,6 +12,7 @@ use rex_sql_column;
 use rex_sql_table;
 use rex_yform;
 use rex_yform_manager_dataset;
+use rex_yform_manager_query;
 use rex_yform_manager_table;
 use rex_yform_manager_table_api;
 use rex_yform_value_choice;
@@ -542,5 +543,71 @@ final class FieldTypesSuite extends AbstractTestSuite
         $this->assertStringContains('type="datetime-local"', $output);
         $this->assertStringContains('value="2026-12-20T14:30:15"', $output);
         $this->assertStringContains('step="1"', $output);
+    }
+
+    // ---------- choice search ----------
+
+    /**
+     * Searches a choice field for "a" and "b" and returns the matching rows.
+     *
+     * @param list<string> $rows stored values
+     * @return list<string> stored values of the matching rows
+     */
+    private function searchChoice(string $suffix, bool $multiple, string $searchType, array $rows): array
+    {
+        $tableName = $this->buildTable('ft_choice_search_' . $suffix, [
+            'type_name' => 'choice',
+            'name' => 'c',
+            'choices' => 'a,b,c',
+            'multiple' => $multiple ? 1 : 0,
+            'search_type' => $searchType,
+        ], [['c', 'text']]);
+
+        $sql = rex_sql::factory();
+        foreach ($rows as $row) {
+            $sql->setTable($tableName)->setValue('c', $row)->insert();
+        }
+
+        $query = rex_yform_manager_query::get($tableName);
+        rex_yform_value_choice::getSearchFilter([
+            'value' => ['a', 'b'],
+            'query' => $query,
+            'field' => rex_yform_manager_table::get($tableName)->getValueField('c'),
+        ]);
+
+        $found = [];
+        foreach ($query->find() as $dataset) {
+            $found[] = (string) $dataset->getValue('c');
+        }
+        sort($found);
+
+        return $found;
+    }
+
+    public function testChoiceSearchSingleMatchesAnyValue(): void
+    {
+        $this->assertSame(['a', 'b'], $this->searchChoice('single', false, '', ['a', 'b', 'c']));
+    }
+
+    public function testChoiceSearchMultipleDefaultsToAnd(): void
+    {
+        $this->assertSame(['a,b'], $this->searchChoice('and', true, '', ['a,b', 'a', 'b', 'c']));
+    }
+
+    public function testChoiceSearchMultipleWithOr(): void
+    {
+        $this->assertSame(['a', 'a,b', 'b'], $this->searchChoice('or', true, 'OR', ['a,b', 'a', 'b', 'c']));
+    }
+
+    public function testChoicePipeNotationKeepsNoDb(): void
+    {
+        // choice|name|label|choices|expanded|multiple|default|group_by|preferred_choices|placeholder|group_attributes|attributes|choice_attributes|notice|no_db
+        $params = [];
+        $field = new rex_yform_value_choice();
+        $field->loadParams($params, ['choice', 'farbe', 'Farbe', 'rot,blau', '0', '0', '', '', '', '', '', '', '', 'Hinweis', '1']);
+
+        $this->assertSame('Hinweis', $field->getElement('notice'));
+        $this->assertSame('1', $field->getElement('no_db'));
+        $this->assertFalse($field->getElement('search_type'), 'New options must not shift the positional pipe notation.');
     }
 }
