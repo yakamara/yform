@@ -7,7 +7,7 @@ Version 5.0.3 - XX.XX.2026
 ### Sicherheit
 
 * Datenseite: Löschen, Tabelle leeren, Import, Massenbearbeitung und Historie werden bei ungültigem CSRF-Token nicht mehr ausgeführt, vorher erschien nur eine Fehlermeldung (#1613, #1622, @tyrant88).
-* Im Live-Mode von REDAXO (`live_mode: true`) führt YForm keinen dynamischen PHP-Code mehr aus: `action|php`, das Value-Feld `php` und dessen Listenausgabe werden übersprungen – analog zu `REX_VALUE[output=php]` im Core. Bisher konnte über einen Formbuilder-Slice trotz Live-Mode beliebiger PHP-Code laufen. Im Backend zeigt das Feld stattdessen einen Hinweis.
+* Im Live-Mode von REDAXO (`live_mode: true`) führt YForm keinen dynamischen PHP-Code mehr aus: `action|php`, das Value-Feld `php` und dessen Listenausgabe werden übersprungen – analog zu `REX_VALUE[output=php]` im Core. Bisher konnte über einen Formbuilder-Slice trotz Live-Mode beliebiger PHP-Code laufen. Im Backend zeigt das Feld stattdessen einen Hinweis (#1625).
 
 ### Verbesserungen
 
