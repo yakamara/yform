@@ -141,6 +141,9 @@ class rex_yform_value_choice extends rex_yform_value_abstract
                 'group_attributes' => ['type' => 'text', 'label' => rex_i18n::msg('yform_values_choice_group_attributes'), 'notice' => rex_i18n::msg('yform_values_choice_group_attributes_notice')],
                 'attributes' => ['type' => 'text', 'label' => rex_i18n::msg('yform_values_choice_attributes'), 'notice' => rex_i18n::msg('yform_values_choice_attributes_notice')],
                 'choice_attributes' => ['type' => 'text', 'label' => rex_i18n::msg('yform_values_choice_choice_attributes'), 'notice' => rex_i18n::msg('yform_values_choice_choice_attributes_notice')],
+                'notice' => ['type' => 'text', 'label' => rex_i18n::msg('yform_values_defaults_notice')],
+                'no_db' => ['type' => 'no_db', 'label' => rex_i18n::msg('yform_values_defaults_table'), 'default' => 0],
+                'choice_label' => ['type' => 'text', 'label' => rex_i18n::msg('yform_values_choice_choice_label'), 'notice' => rex_i18n::msg('yform_values_choice_choice_label_notice')],
                 'search_type' => [
                     'type' => 'choice',
                     'label' => rex_i18n::msg('yform_values_choice_search_type_label'),
@@ -151,9 +154,6 @@ class rex_yform_value_choice extends rex_yform_value_abstract
                     ],
                     'default' => 'AND',
                 ],
-                'notice' => ['type' => 'text', 'label' => rex_i18n::msg('yform_values_defaults_notice')],
-                'no_db' => ['type' => 'no_db', 'label' => rex_i18n::msg('yform_values_defaults_table'), 'default' => 0],
-                'choice_label' => ['type' => 'text', 'label' => rex_i18n::msg('yform_values_choice_choice_label'), 'notice' => rex_i18n::msg('yform_values_choice_choice_label_notice')],
             ],
             'description' => rex_i18n::msg('yform_values_choice_description'),
             'db_type' => ['text', 'int', 'int(10) unsigned', 'tinyint', 'tinyint(1)', 'varchar(191)'],
@@ -270,33 +270,29 @@ class rex_yform_value_choice extends rex_yform_value_abstract
         $self = new self();
         $values = $self->getArrayFromString($value);
         $multiple = 1 == $params['field']->getElement('multiple');
-        $searchType = $params['field']->getElement('search_type');
-        $searchOr = [];
 
-        foreach ($values as $value) {
-            switch ($value) {
-                case '(empty)':
-                    $query->where($field, '');
-                    break;
-                case '!(empty)':
-                    $query->where($field, '', '<>');
-                    break;
-                default:
-                    if ($multiple && 'OR' !== $searchType) {
-                        $query->whereListContains($field, $value);
-                    } elseif ('OR' === $searchType) {
-                        $searchOr[] = sprintf('FIND_IN_SET(%s, %s)', $query->addParam('where', $value), $query->quoteIdentifier($field));
-                    } else {
-                        $query->where($field, $value);
-                    }
-                    break;
+        // a single choice holds one value, so several search values can only match with OR
+        $operator = !$multiple || 'OR' === $params['field']->getElement('search_type') ? 'OR' : 'AND';
+
+        $query->whereNested(static function (rex_yform_manager_query $query) use ($values, $field, $multiple) {
+            foreach ($values as $value) {
+                switch ($value) {
+                    case '(empty)':
+                        $query->where($field, '');
+                        break;
+                    case '!(empty)':
+                        $query->where($field, '', '<>');
+                        break;
+                    default:
+                        if ($multiple) {
+                            $query->whereListContains($field, $value);
+                        } else {
+                            $query->where($field, $value);
+                        }
+                        break;
+                }
             }
-        }
-
-        if ('OR' === $searchType && count($searchOr)) {
-            // build string
-            $query->whereRaw('(' . implode(' ' . $searchType . ' ', $searchOr) . ')');
-        }
+        }, $operator);
 
         return $query;
     }
