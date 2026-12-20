@@ -3,13 +3,13 @@
 class rex_yform_manager_table_api
 {
     /** @var array<int, string> */
-    public static array $table_fields = ['status', 'name', 'description', 'table_icon', 'list_amount', 'list_sortfield', 'list_sortorder', 'prio', 'search', 'hidden', 'export', 'import', 'schema_overwrite'];
+    public static array $table_fields = ['status', 'name', 'description', 'table_icon', 'list_amount', 'list_sortfield', 'list_sortorder', 'prio', 'search', 'hidden', 'export', 'import', 'schema_overwrite', 'history', 'mass_deletion', 'mass_edit'];
     public static bool $debug = false;
     public static array $cacheColumnsByTable = [];
 
     /**
      * @param array<string, mixed> $table
-     * @param array<string, mixed> $table_fields
+     * @param list<array<string, mixed>> $table_fields
      * @throws rex_sql_exception
      */
     public static function setTable(array $table, array $table_fields = []): ?rex_yform_manager_table
@@ -97,6 +97,9 @@ class rex_yform_manager_table_api
     public static function importTablesets(string $tableset_content): bool
     {
         $tableset_content = json_decode($tableset_content, true);
+        if (!is_array($tableset_content)) {
+            throw new Exception('tableset content is not valid JSON');
+        }
         foreach ($tableset_content as $table) {
             if (!isset($table['table']) || !isset($table['fields'])) {
                 throw new Exception('json format wrong');
@@ -149,17 +152,18 @@ class rex_yform_manager_table_api
      */
     public static function removeTable(string $table_name): void
     {
-        $table = rex_yform_manager_table::get($table_name);
-
         $t = rex_sql::factory();
         $t->setDebug(self::$debug);
-        $t->setQuery('delete from ' . rex_yform_manager_table::table() . ' where table_name=:table_name ', [':table_name' => $table_name]);
+        $t->setQuery('delete from ' . rex_yform_manager_table::table() . ' where table_name=:table_name', [':table_name' => $table_name]);
 
-        if ($table) {
-            foreach ($table->getFields() as $remove_field) {
-                self::removeTablefield($table_name, $remove_field->getName());
-            }
-        }
+        // Bulk delete on table_name — getFields() ignored field rows whose
+        // type-class wasn't autoloadable (e.g. custom field type from an
+        // addon being uninstalled in parallel), leaving orphans. Re-install
+        // then upserted on top → setTableField saw count > 1 and threw
+        // „More than one field found for …" (#1575).
+        $f = rex_sql::factory();
+        $f->setDebug(self::$debug);
+        $f->setQuery('delete from ' . rex_yform_manager_field::table() . ' where table_name=:table_name', [':table_name' => $table_name]);
 
         rex_yform_manager_table::deleteCache();
     }
@@ -173,6 +177,9 @@ class rex_yform_manager_table_api
     public static function setTableField(string $table_name, array $table_field)
     {
         unset($table_field['id']);
+        // $table_name argument always wins; if the field-row embeds a (possibly stale)
+        // table_name (e.g. from exportTablesets), drop it so the explicit arg is used.
+        unset($table_field['table_name']);
 
         if ('' == $table_name) {
             throw new Exception('table_name must be set');
@@ -189,7 +196,14 @@ class rex_yform_manager_table_api
             $fieldIdentifier['type_name'] = $table_field['type_name'];
         }
 
-        $currentFields = rex_yform_manager_table::get($table_name)->getFields($fieldIdentifier);
+        $currentFieldsSql = rex_sql::factory();
+        $currentFieldsWhere = ['table_name = :table_name'];
+        $currentFieldsParams = [':table_name' => $table_name];
+        foreach ($fieldIdentifier as $field => $value) {
+            $currentFieldsWhere[] = $currentFieldsSql->escapeIdentifier($field) . ' = :' . $field;
+            $currentFieldsParams[':' . $field] = $value;
+        }
+        $currentFields = $currentFieldsSql->getArray('SELECT id FROM ' . rex_yform_manager_field::table() . ' WHERE ' . implode(' AND ', $currentFieldsWhere), $currentFieldsParams);
 
         // validate specials
         if ('validate' == $table_field['type_id']) {
@@ -231,6 +245,11 @@ class rex_yform_manager_table_api
             $where .= ' and (' . implode(' and ', $add_where) . ') ';
 
             $field_update->setWhere($where);
+
+            // Preserve local prio on UPDATE — when re-importing a tableset
+            // onto an existing table, do not clobber the user's manual
+            // reordering of fields (#1408).
+            unset($table_field['prio']);
 
             foreach ($table_field as $field_name => $field_value) {
                 $field_update->setValue($field_name, $field_value);

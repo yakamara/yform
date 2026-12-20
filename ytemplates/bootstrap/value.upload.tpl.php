@@ -38,7 +38,8 @@ $inputAttributes = [
     'name' => $unique,
     'accept' => $allowed_extensions,
 ];
-$inputAttributes = $this->getAttributeElements($inputAttributes, ['required', 'disabled', 'readonly']);
+$directAttributes = '' == $filename ? ['required', 'disabled', 'readonly'] : ['disabled', 'readonly'];
+$inputAttributes = $this->getAttributeElements($inputAttributes, $directAttributes);
 
 ?>
 <div class="<?= $class_group ?>" id="<?= $this->getHTMLId() ?>">

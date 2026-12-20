@@ -1029,6 +1029,8 @@ $yform->setValueField('php', array("php","PHP","<? echo 'hallo welt'; ?>"));
 ###### Beispiel Pipe
 	php|php|PHP|<? echo 'hallo welt'; ?>|
 
+> **Hinweis**: Im Live-Mode von REDAXO (`live_mode: true`) wird der PHP-Code nicht ausgeführt. Das gilt ebenso für die Action `php`.
+
 ###### Beispiel E-Mail
 	REX_YFORM_DATA[field="php"]
 
@@ -1832,6 +1834,20 @@ ytemplates
    bootstrap
    classic
 ```
+
+#### Auswahlfelder in `getDefinitions()`
+
+Soll eine Einstellung des eigenen Feldes im Table Manager als Auswahl erscheinen, bekommt sie in `getDefinitions()` den Typ `choice`. Werden die `choices` als Array angegeben, wird immer der **Schlüssel** gespeichert, der Wert ist nur die Beschriftung:
+
+```php
+// gespeichert wird 'pre' bzw. 'post'
+'zeitpunkt' => ['type' => 'choice', 'label' => 'Zeitpunkt', 'choices' => ['pre' => 'Vorher', 'post' => 'Nachher'], 'default' => 'pre'],
+
+// Kurzform, wenn Beschriftung und gespeicherter Wert gleich sind
+'zeitpunkt' => ['type' => 'choice', 'label' => 'Zeitpunkt', 'choices' => 'pre,post', 'default' => 'pre'],
+```
+
+> **Hinweis:** Bei einem Array ohne Schlüssel, z. B. `['pre', 'post']`, wird der Index gespeichert, also `0` oder `1`.
 
 ### ein eigenes Template / Framework für Formularcode verwenden
 

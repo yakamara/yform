@@ -507,6 +507,7 @@ yform_delete = radera
 yform_delete_definitions = Radera definitioner
 yform_delete_definitions_info = Databas tabellen behålls
 yform_search = sök
+yform_search_reset = återställ
 yform_export = exportera
 yform_import = importera
 yform_datadeleted = Datasatsen readerades

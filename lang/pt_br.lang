@@ -341,6 +341,7 @@ yform_save = Salvar
 yform_save_apply = Aplicar
 yform_delete = Deletar
 yform_search = Buscar
+yform_search_reset = Redefinir
 yform_export = Exportar
 yform_import = Importar
 yform_datadeleted = Deletar registro

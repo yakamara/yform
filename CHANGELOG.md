@@ -1,6 +1,54 @@
 Changelog
 =========
 
+Version 5.0.3 - XX.XX.2026
+--------------------------
+
+### Sicherheit
+
+* Datenseite: Löschen, Tabelle leeren, Import, Massenbearbeitung und Historie werden bei ungültigem CSRF-Token nicht mehr ausgeführt, vorher erschien nur eine Fehlermeldung (#1613, #1622, @tyrant88).
+* Im Live-Mode von REDAXO (`live_mode: true`) führt YForm keinen dynamischen PHP-Code mehr aus: `action|php`, das Value-Feld `php` und dessen Listenausgabe werden übersprungen – analog zu `REX_VALUE[output=php]` im Core. Bisher konnte über einen Formbuilder-Slice trotz Live-Mode beliebiger PHP-Code laufen. Im Backend zeigt das Feld stattdessen einen Hinweis (#1625).
+
+### Verbesserungen
+
+* Datenliste: Bei aktiver Suche gibt es neben dem Suchen-Button einen Link „zurücksetzen“, der die Suchwerte leert und Filter sowie Popup-Zustand beibehält (#1618, @tyrant88).
+
+### Korrekturen
+
+* `rex_yform_manager_table_api::setTableField()` sucht vorhandene Felder direkt in `rex_yform_field`, damit Felder mit nicht ladbarem Feldtyp beim Tableset-Import nicht erneut angelegt werden (#1575, #1621, @tyrant88).
+* `upload`: Das Dateifeld bekommt kein `required`-Attribut mehr, wenn bereits eine Datei vorhanden ist, die Prüfung auf dem Server bleibt (#1510, #1620, @tyrant88).
+* `choice`: Bei negativen Werten bleibt das Minus in der ID erhalten, damit z. B. `1` und `-1` keine doppelte ID mehr bekommen (#1224, #1619, @tyrant88).
+* `be_table`: Die Felder der Tabellenzeilen bekommen eindeutige IDs ohne eckige Klammern (#1531, #1623, @tyrant88).
+* `validate|customfunction`: Der im Table Manager gewählte Zeitpunkt `pre`/`post` wird wieder beachtet, bestehende Felder müssen dafür einmal neu gespeichert werden (#1616, @tyrant88).
+* `rex_yform_value_google_geocode` crasht beim Speichern eines neuen Datensatzes nicht mehr: `explode()` bekam ohne Wert `null` (deprecated seit PHP 8.1) — im Debug-Modus wurde daraus eine Exception und die Transaktion brach ab. Wert und Default werden jetzt als String behandelt.
+* `rex_yform_value_date` und `rex_yform_value_datetime`: leere/`NULL`-Werte (nullable Spalten ohne Wert) werden in der Listenansicht jetzt als leer gerendert, statt `DateTime::createFromFormat()` mit `null` aufzurufen — das löste seit PHP 8.1 „Passing null to parameter #2 (\$datetime) of type string is deprecated" aus und ließ die Datensatz-Liste im Debug-Modus abbrechen.
+
+### Doku
+
+* Eigene Felder: Bei `choices` in `getDefinitions()` wird der Schlüssel gespeichert, ein Array ohne Schlüssel speichert daher den Index (#938, #1617, @tyrant88).
+
+Version 5.0.2 - 12.05.2026
+--------------------------
+
+### Korrekturen
+
+* `rex_yform_manager_table_api::setTableField()` hat das `$table_name`-Argument durch ein eingebettetes Feld-Row-Property überschrieben — Tableset-Re-Import unter neuem Namen verlor dadurch alle Felder. Erkanntes Argument hat jetzt Vorrang.
+* `setTable()` propagiert jetzt die Flags `history`, `mass_deletion` und `mass_edit` (waren bisher silent no-op).
+* `importTablesets()` wirft Exception bei ungültigem JSON statt PHP-Warning durch `foreach` über `null` (#1397).
+* `rex_yform_validate_in_table` und `rex_yform_value_hidden` haben jetzt `getDefinitions()` und sind im Table Manager als reguläre Validator-/Wert-Felder konfigurierbar (vorher crash mit „Undefined array key 'values'") (#1421).
+* `rex_yform_manager_table_authorization`: statischer Cache wird pro User-ID gekeyt — vorher gab er bei User-Wechsel im selben Prozess den Stand des ersten Users zurück (Footgun in CLI-Workern und long-running Prozessen).
+* `rex_yform_value_choice` bietet `tinyint` (ohne Display-Width) zusätzlich als db_type an — `tinyint(1)` wird von manchen MySQL-Clients als Boolean interpretiert (#1591).
+* `rex_yform_value_datestamp::preValidateAction()`: ungültige `modify_default`-Werte wie `'0'` crashen die Form-Pipeline nicht mehr (DateMalformedStringException ab PHP 8.3) (#1578).
+* `rex_yform_value_hidden::loadParams()` überspringt jetzt `setLabel($this->getElement(2))` — für `hidden` ist Element 2 der Wert, nicht ein Label. Non-string-Default-Werte (Array, …) crashen die typisierte `string $label`-Property nicht mehr (#1350).
+* Tableset-Re-Import auf bestehende Tabelle überschreibt die lokal angepasste Feld-Reihenfolge (`prio`) nicht mehr — `setTableField()`'s UPDATE-Branch lässt `prio` jetzt unberührt (#1408).
+* `rex_yform_manager_table_api::removeTable()` räumt jetzt per Bulk-DELETE alle `rex_yform_field`-Zeilen für die Tabelle ab, statt sie über `getFields()` zu iterieren. `getFields()` ignoriert stillschweigend Felder mit nicht autoloadbarem Type — solche Orphans führten beim Re-Install zu Duplikaten und der Fehlermeldung „More than one field found for …" (#1575).
+* `rex_yform_manager_table` ist nicht mehr `final` und kann von Community-AddOns wieder extended werden (#1548).
+
+### Tests & Infrastructure
+
+* Neue konsolen-basierte Test-Suite unter `lib/Test/` und `lib/Tests/Suites/` mit 11 Suiten (139 passed, 2 skipped). Aufrufbar via `php redaxo/bin/console yform:test` oder einzeln per `yform:test:<suite>` (siehe `tests/README.md`).
+* GitHub-Actions-Workflows: PHP auf 8.3 angehoben (REDAXO 5.21 verlangt es), `actions/checkout@v4`. rexstan-Static-Analysis grün.
+
 Version 5.0.1 - 25.06.2025
 --------------------------
 
