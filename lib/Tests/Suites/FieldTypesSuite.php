@@ -6,6 +6,7 @@ namespace Redaxo\YForm\Tests\Suites;
 
 use Redaxo\YForm\Test\AbstractTestSuite;
 use ReflectionClass;
+use rex;
 use rex_sql;
 use rex_sql_column;
 use rex_sql_table;
@@ -14,9 +15,11 @@ use rex_yform_manager_dataset;
 use rex_yform_manager_table;
 use rex_yform_manager_table_api;
 use rex_yform_value_choice;
+use rex_yform_value_php;
 use Throwable;
 
 use function in_array;
+use function str_contains;
 use function strlen;
 
 /**
@@ -388,5 +391,56 @@ final class FieldTypesSuite extends AbstractTestSuite
         // Just verify the pipeline didn't crash. The label property must end
         // up as an empty string (set by our override).
         $this->assertTrue(true, 'Pipeline survived non-string default in hidden field.');
+    }
+
+    // ---------- php ----------
+
+    /**
+     * Runs a `php` value field through the pipeline and returns its form output.
+     */
+    private function runPhpValue(string $suffix): string
+    {
+        $yform = new rex_yform();
+        $yform->setObjectparams('form_name', 'php_' . $suffix . '_' . substr(uniqid(), -6));
+        $yform->setObjectparams('real_field_names', true);
+        $yform->setObjectparams('csrf_protection', false);
+        $yform->setObjectparams('form_exit', false);
+        $yform->setValueField('php', ['code', 'Code', '<?php echo "php-value-" . (20 + 22); ?>']);
+        $yform->executeFields();
+
+        return implode('', $yform->objparams['form_output']);
+    }
+
+    public function testPhpValueRuns(): void
+    {
+        $this->assertStringContains('php-value-42', $this->runPhpValue('run'));
+    }
+
+    public function testPhpValueIsNotExecutedInLiveMode(): void
+    {
+        $liveMode = rex::getProperty('live_mode');
+        rex::setProperty('live_mode', true);
+        try {
+            $output = $this->runPhpValue('live');
+            $listValue = rex_yform_value_php::getListValue(['params' => ['field' => [
+                'label' => 'Code',
+                'php' => '<?php echo "php-value-" . (20 + 22); ?>',
+            ]]]);
+        } finally {
+            rex::setProperty('live_mode', $liveMode);
+        }
+
+        $this->assertFalse(str_contains($output, 'php-value-42'), 'php value must not run in live mode.');
+        $this->assertSame('', $listValue, 'php list value must not run in live mode.');
+    }
+
+    public function testPhpListValueRuns(): void
+    {
+        $listValue = rex_yform_value_php::getListValue(['params' => ['field' => [
+            'label' => 'Code',
+            'php' => '<?php echo "php-value-" . (20 + 22); ?>',
+        ]]]);
+
+        $this->assertSame('php-value-42', $listValue);
     }
 }

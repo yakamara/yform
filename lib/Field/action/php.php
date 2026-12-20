@@ -10,6 +10,11 @@ class rex_yform_action_php extends rex_yform_action_abstract
             return;
         }
 
+        // No dynamic PHP code in live mode (same rule as REX_VALUE[output=php] in the core).
+        if (rex::isLiveMode()) {
+            return;
+        }
+
         eval('?>' . $php . '<?php ');
     }
 
