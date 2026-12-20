@@ -37,11 +37,8 @@ class rex_yform_value_datetime extends rex_yform_value_abstract
             $second = (int) ($value['second'] ?? 0);
         } else {
             $value = (string) $value;
-            $localTimeTest = explode(' ', $value);
-            if (2 != count($localTimeTest)) {
-                $localTimeTest = explode('T', $value);
-            }
-            $value = $localTimeTest;
+            // input type="datetime-local" separates date and time with "T"
+            $value = explode(' ', str_replace('T', ' ', $value));
             if (2 == count($value)) {
                 $date = explode('-', (string) $value[0]);
                 $year = (int) ($date[0] ?? 0);
@@ -69,11 +66,8 @@ class rex_yform_value_datetime extends rex_yform_value_abstract
             $second = (int) ($value['second'] ?? 0);
         } else {
             $value = (string) $value;
-            $localTimeTest = explode(' ', $value);
-            if (2 != count($localTimeTest)) {
-                $localTimeTest = explode('T', $value);
-            }
-            $value = $localTimeTest;
+            // input type="datetime-local" separates date and time with "T"
+            $value = explode(' ', str_replace('T', ' ', $value));
             if (2 == count($value)) {
                 $date = explode('-', (string) $value[0]);
                 $year = (int) ($date[0] ?? 0);
@@ -129,6 +123,18 @@ class rex_yform_value_datetime extends rex_yform_value_abstract
                 ['value.text.tpl.php'],
                 ['type' => 'text', 'value' => $this->getValue()],
             );
+        } elseif ('input:datetime-local' == $this->getElement('widget')) {
+            // the stored value has seconds, without step="1" the browser would reject them
+            $attributes = $this->getElement('attributes');
+            $attributes = is_array($attributes) ? $attributes : (json_decode(trim((string) $attributes), true) ?: []);
+            $attributes['step'] ??= 1;
+            $this->setElement('attributes', $attributes);
+
+            $value = str_starts_with($this->getValue(), '0000-00-00') ? '' : str_replace(' ', 'T', $this->getValue());
+            $this->params['form_output'][$this->getId()] = $this->parse(
+                ['value.text.tpl.php'],
+                ['type' => 'datetime-local', 'value' => $value],
+            );
         } else {
             $format = 'YYYY-MM-DD HH:ii:ss'; // Format of Select Order
             $year = (int) mb_substr($this->getValue(), 0, 4);
@@ -174,7 +180,7 @@ class rex_yform_value_datetime extends rex_yform_value_abstract
                 'format' => ['type' => 'choice', 'label' => rex_i18n::msg('yform_values_datetime_format'), 'choices' => self::VALUE_DATETIME_FORMATS, 'default' => self::VALUE_DATETIME_DEFAULT_FORMAT, 'notice' => rex_i18n::msg('yform_values_format_show_notice')],
                 'current_date' => ['type' => 'boolean', 'label' => rex_i18n::msg('yform_values_datetime_current_date')],
                 'no_db' => ['type' => 'no_db', 'label' => rex_i18n::msg('yform_values_defaults_table'),  'default' => 0],
-                'widget' => ['type' => 'choice', 'label' => rex_i18n::msg('yform_values_defaults_widgets'), 'choices' => ['select' => 'select', 'input:text' => 'input:text'], 'default' => 'select'],
+                'widget' => ['type' => 'choice', 'label' => rex_i18n::msg('yform_values_defaults_widgets'), 'choices' => ['select' => 'select', 'input:text' => 'input:text', 'input:datetime-local' => 'input:datetime-local'], 'default' => 'select'],
                 'attributes' => ['type' => 'text',    'label' => rex_i18n::msg('yform_values_defaults_attributes'), 'notice' => rex_i18n::msg('yform_values_defaults_attributes_notice')],
                 'notice' => ['type' => 'text',    'label' => rex_i18n::msg('yform_values_defaults_notice')],
                 'modify_default' => ['type' => 'text',    'label' => rex_i18n::msg('yform_values_date_modify_default'), 'notice' => rex_i18n::msg('yform_values_date_modify_default_notics')],

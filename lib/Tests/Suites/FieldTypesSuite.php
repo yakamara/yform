@@ -505,4 +505,42 @@ final class FieldTypesSuite extends AbstractTestSuite
     {
         $this->assertStringContains('John | Doe', $this->runPrio(''));
     }
+
+    // ---------- datetime ----------
+
+    /**
+     * Runs a `datetime` field with the given stored/submitted value.
+     *
+     * @return array{sql: string, output: string}
+     */
+    private function runDatetime(string $value, string $widget): array
+    {
+        $yform = new rex_yform();
+        $yform->setObjectparams('form_name', 'dt_' . substr(uniqid(), -6));
+        $yform->setObjectparams('csrf_protection', false);
+        $yform->setObjectparams('form_exit', false);
+        $yform->setObjectparams('data', ['dt' => $value]);
+        $yform->setValueField('datetime', ['name' => 'dt', 'label' => 'DT', 'widget' => $widget]);
+        $yform->executeFields();
+
+        return [
+            'sql' => (string) ($yform->objparams['value_pool']['sql']['dt'] ?? ''),
+            'output' => implode('', $yform->objparams['form_output']),
+        ];
+    }
+
+    public function testDatetimeAcceptsDatetimeLocalFormat(): void
+    {
+        $this->assertSame('2026-12-20 14:30:00', $this->runDatetime('2026-12-20T14:30', 'input:text')['sql']);
+        $this->assertSame('2026-12-20 14:30:15', $this->runDatetime('2026-12-20 14:30:15', 'input:text')['sql']);
+    }
+
+    public function testDatetimeLocalWidgetRendersNativeInput(): void
+    {
+        $output = $this->runDatetime('2026-12-20 14:30:15', 'input:datetime-local')['output'];
+
+        $this->assertStringContains('type="datetime-local"', $output);
+        $this->assertStringContains('value="2026-12-20T14:30:15"', $output);
+        $this->assertStringContains('step="1"', $output);
+    }
 }
