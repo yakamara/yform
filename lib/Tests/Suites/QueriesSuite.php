@@ -310,4 +310,25 @@ final class QueriesSuite extends AbstractTestSuite
         $rows = rex_sql::factory()->getArray($query->getQuery(), $query->getParams());
         $this->assertSame(2, count($rows));
     }
+
+    public function testFindWithoutIdColumnWarnsWithTableName(): void
+    {
+        $warnings = [];
+        set_error_handler(static function (int $errno, string $errstr) use (&$warnings): bool {
+            if (error_reporting() & $errno) {
+                $warnings[] = $errstr;
+            }
+            return true;
+        });
+        try {
+            $datasets = $this->q()->resetSelect()->selectRaw('DISTINCT `status`')->find();
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame(3, count($datasets), 'The query result stays unchanged.');
+        $this->assertTrue(count($warnings) > 0, 'A warning must be raised.');
+        $this->assertStringContains($this->tableName, $warnings[0]);
+        $this->assertStringContains('findValues()', $warnings[0]);
+    }
 }
