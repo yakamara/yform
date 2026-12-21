@@ -128,6 +128,11 @@ class rex_yform_manager_table implements ArrayAccess
 
     // -------------------------------------------------------------------------
 
+    /**
+     * The table name comes from the table definition, not from request data.
+     *
+     * @psalm-taint-escape sql
+     */
     public function getTableName(): string
     {
         return $this->values['table_name'];
