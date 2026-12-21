@@ -765,7 +765,10 @@ Priorität | Reihenfolge des Feldes in der Feldübersicht und beim Abarbeiten de
 Name |  Name des Tabellenfeldes, das für die Überprüfung herangezogen wird, z. B. `email`, `name`
 Tabellenname |  Name der Tabelle, das für die Überprüfung herangezogen wird, z. B. `rex_ycom_user`
 Feldname |  Name des Feldes in der Tabelle, das für die Überprüfung herangezogen wird, z. B. `email`
-Fehlermeldung | Hinweis, der erscheint, wenn die Eingabe leer ist.
+Fehlermeldung | Hinweis, der erscheint, wenn der Wert nicht in der Tabelle vorkommt.
+Zusätzliche WHERE-Bedingung | [optional] Weitere Bedingung für die Abfrage, z. B. `status = 1`. Sie wird mit `AND` angehängt.
+
+> Die WHERE-Bedingung wird unverändert in die SQL-Abfrage übernommen. Sie darf deshalb keine Eingaben aus dem Formular enthalten.
 
 ### intfromto
 

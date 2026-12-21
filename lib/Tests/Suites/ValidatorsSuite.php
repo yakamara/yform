@@ -444,6 +444,45 @@ final class ValidatorsSuite extends AbstractTestSuite
         $this->assertStringContains('Unknown category.', implode(' || ', $bad->getMessages()));
     }
 
+    public function testInTableValidatorRespectsWhereCondition(): void
+    {
+        // The optional WHERE condition (extras) restricts the lookup, e.g. to active rows (#1421).
+        $refTable = $this->fixtures->reserveTableName('v_in_table_where_ref');
+        try {
+            rex_sql_table::get($refTable)->drop();
+        } catch (Throwable) {
+        }
+        rex_sql_table::get($refTable)
+            ->ensurePrimaryIdColumn()
+            ->ensureColumn(new rex_sql_column('slug', 'varchar(191)', false))
+            ->ensureColumn(new rex_sql_column('status', 'int(11)', false, '0'))
+            ->ensure();
+        rex_sql::factory()->setQuery('INSERT INTO ' . $refTable . ' (slug, status) VALUES (:a, 1), (:b, 0)', [':a' => 'active', ':b' => 'inactive']);
+        $this->trackFixture($refTable);
+
+        $mainTable = $this->buildTable(
+            'v_in_table_where_main',
+            [['type_name' => 'text', 'name' => 'category']],
+            [[
+                'type_name' => 'in_table',
+                'name' => 'category',
+                'table' => $refTable,
+                'fields' => 'slug',
+                'message' => 'Unknown or inactive category.',
+                'extras' => 'status = 1',
+            ]],
+            [['category', 'varchar(191)']],
+        );
+
+        $ok = rex_yform_manager_dataset::create($mainTable->getTableName());
+        $ok->setValue('category', 'active');
+        $this->assertTrue($ok->save(), 'Active reference must pass: ' . implode(' ', $ok->getMessages()));
+
+        $bad = rex_yform_manager_dataset::create($mainTable->getTableName());
+        $bad->setValue('category', 'inactive');
+        $this->assertFalse($bad->save(), 'Reference excluded by the WHERE condition must fail.');
+    }
+
     public function testValidatorMessageEndsUpInGetMessages(): void
     {
         $table = $this->buildTable(
