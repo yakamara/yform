@@ -77,7 +77,7 @@ class rex_yform_value_checkbox extends rex_yform_value_abstract
 
         $params['searchForm']->setValueField('choice', [
             'name' => $params['field']->getName(),
-            'label' => $params['field']->getLabel(),
+            'label' => $params['field']->getElement('label'),
             'choices' => $options,
         ]);
     }
