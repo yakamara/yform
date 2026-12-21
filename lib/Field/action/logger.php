@@ -37,4 +37,16 @@ class rex_yform_action_logger extends rex_yform_action_abstract
     {
         return 'action|logger|[Logtext]|[Loglevel: info, notice, warning, error]';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'logger',
+            'values' => [
+                'text' => ['type' => 'text', 'label' => 'Logtext'],
+                'level' => ['type' => 'text', 'label' => 'Loglevel: info, notice, warning oder error'],
+            ],
+        ];
+    }
 }

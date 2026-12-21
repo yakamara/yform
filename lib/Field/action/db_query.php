@@ -47,4 +47,16 @@ class rex_yform_action_db_query extends rex_yform_action_abstract
     {
         return 'action|db_query|query|labels[name,email,id]';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'db_query',
+            'values' => [
+                'query' => ['type' => 'text', 'label' => 'SQL-Query'],
+                'names' => ['type' => 'text', 'label' => 'Feldnamen (komma-getrennt)'],
+            ],
+        ];
+    }
 }

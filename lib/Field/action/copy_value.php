@@ -26,4 +26,16 @@ class rex_yform_action_copy_value extends rex_yform_action_abstract
     {
         return 'action|copy_value|label_from|label_to';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'copy_value',
+            'values' => [
+                'from' => ['type' => 'text', 'label' => 'Feldname der Quelle'],
+                'to' => ['type' => 'text', 'label' => 'Feldname des Ziels'],
+            ],
+        ];
+    }
 }

@@ -53,4 +53,17 @@ class rex_yform_action_redirect extends rex_yform_action_abstract
     {
         return 'action|redirect|Artikel-Id oder Externer Link|request/label|field';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'redirect',
+            'values' => [
+                'target' => ['type' => 'text', 'label' => 'Artikel-ID oder URL'],
+                'source' => ['type' => 'text', 'label' => 'Bedingung: request oder label'],
+                'source_name' => ['type' => 'text', 'label' => 'Name des Request-Parameters oder Feldname'],
+            ],
+        ];
+    }
 }

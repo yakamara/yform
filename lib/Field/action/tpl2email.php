@@ -90,4 +90,18 @@ class rex_yform_action_tpl2email extends rex_yform_action_abstract
     {
         return 'action|tpl2email|emailtemplate|[email@domain.de/email_label]|[email_name]|[Fehlermeldung wenn Versand fehlgeschlagen ist/html]';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'tpl2email',
+            'values' => [
+                'template' => ['type' => 'text', 'label' => 'Key des E-Mail-Templates'],
+                'to' => ['type' => 'text', 'label' => 'E-Mail-Adresse oder Feldname'],
+                'to_name' => ['type' => 'text', 'label' => 'Name des Empfängers'],
+                'error_message' => ['type' => 'text', 'label' => 'Fehlermeldung, wenn der Versand fehlgeschlagen ist'],
+            ],
+        ];
+    }
 }

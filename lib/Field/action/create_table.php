@@ -43,4 +43,15 @@ class rex_yform_action_create_table extends rex_yform_action_abstract
     {
         return 'action|create_table|tablename';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'create_table',
+            'values' => [
+                'table' => ['type' => 'text', 'label' => 'Tabelle'],
+            ],
+        ];
+    }
 }

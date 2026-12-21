@@ -92,4 +92,16 @@ class rex_yform_action_manage_db extends rex_yform_action_abstract
             }
         }
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'manage_db',
+            'values' => [
+                'table' => ['type' => 'text', 'label' => 'Tabelle'],
+                'where' => ['type' => 'text', 'label' => 'WHERE-Bedingung'],
+            ],
+        ];
+    }
 }
