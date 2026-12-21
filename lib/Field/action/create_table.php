@@ -32,10 +32,13 @@ class rex_yform_action_create_table extends rex_yform_action_abstract
             $cols[] = $v['Field'];
         }
 
+        $sql = rex_sql::factory();
         foreach ($this->params['value_pool']['sql'] as $key => $value) {
-            if (!in_array($key, $cols)) {
-                rex_sql::factory()->setQuery('ALTER TABLE `' . $table_name . '` ADD `' . $key . '` TEXT NOT NULL;');
+            // Fields without a name (e.g. a submit button without label) have no column (#780).
+            if ('' === (string) $key || in_array($key, $cols)) {
+                continue;
             }
+            $sql->setQuery('ALTER TABLE `' . $table_name . '` ADD ' . $sql->escapeIdentifier((string) $key) . ' TEXT NOT NULL;');
         }
     }
 
