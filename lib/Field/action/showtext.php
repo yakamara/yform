@@ -34,4 +34,18 @@ class rex_yform_action_showtext extends rex_yform_action_abstract
     {
         return 'action|showtext|Antworttext|&lt;p&gt;|&lt;/p&gt;|[0 for specialchars + nl2br]';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'showtext',
+            'values' => [
+                'text' => ['type' => 'text', 'label' => 'Antworttext'],
+                'prepend' => ['type' => 'text', 'label' => 'HTML vor dem Text'],
+                'append' => ['type' => 'text', 'label' => 'HTML nach dem Text'],
+                'format' => ['type' => 'text', 'label' => '0 = Text, sonst HTML'],
+            ],
+        ];
+    }
 }

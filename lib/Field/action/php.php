@@ -22,4 +22,15 @@ class rex_yform_action_php extends rex_yform_action_abstract
     {
         return 'action|php|&lt;?php echo date("mdY"); ?&gt;';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'php',
+            'values' => [
+                'php' => ['type' => 'text', 'label' => 'PHP-Code'],
+            ],
+        ];
+    }
 }

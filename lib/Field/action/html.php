@@ -19,4 +19,15 @@ class rex_yform_action_html extends rex_yform_action_abstract
     {
         return 'action|html|&lt;b&gt;fett&lt;/b&gt;';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'html',
+            'values' => [
+                'html' => ['type' => 'text', 'label' => 'HTML'],
+            ],
+        ];
+    }
 }

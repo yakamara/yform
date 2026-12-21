@@ -34,4 +34,17 @@ class rex_yform_action_readtable extends rex_yform_action_abstract
     {
         return 'action|readtable|tablename|feldname|label';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'readtable',
+            'values' => [
+                'table' => ['type' => 'text', 'label' => 'Tabelle'],
+                'field' => ['type' => 'text', 'label' => 'DB-Spalte'],
+                'name' => ['type' => 'text', 'label' => 'Feldname'],
+            ],
+        ];
+    }
 }
