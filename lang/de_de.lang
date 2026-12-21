@@ -88,7 +88,7 @@ yform_values_defaults_unit = Maßeinheit (z.B. € $ m mm %)
 yform_values_number_precision = Anzahl der Ziffern inkl. Dezimalstellen insg., z. B. <code>6</code> eingeben für <code>4999,95</code> oder <code>100.000</code> (PRECISION)
 yform_values_number_scale = Davon: Anzahl der Ziffern für Nachkommastellen, z. B. <code>2</code> eingeben für <code>4999,95</code> oder <code>0</code> für <code>100.000</code> (SCALE)
 
-yform_search_defaults_wildcard_notice = Beispiele: *name / !(empty) / (empty)
+yform_search_defaults_wildcard_notice = Beispiele: *name* / name* / !(empty) / (empty)
 yform_search_integer_notice = Beispiele: >5 / !=5 / 3-5 / 2..5 / 1,3,8 / !(empty) / (empty)
 yform_search_number_notice = Beispiele: >5 / !=5 / 3-5 / 2..5 / 1,3,8 / !(empty) / (empty)
 yform_search_defaults_select_notice = Mit CTRL oder COMMAND mehrere auswählen
@@ -653,6 +653,7 @@ yform_values_be_manager_relation_empty_option = Mit "Leer-Option"
 yform_values_be_manager_relation_empty_value = Fehlermeldung wenn "Leer-Option" nicht aktiviert ist.
 yform_values_be_manager_relation_size = Höhe der Auswahlbox
 yform_values_be_manager_relation_filter = Filter
+yform_values_be_manager_relation_filter_notice = Eine Bedingung pro Zeile, z. B. <code>status=1</code>. <code>###feldname###</code> setzt den Wert eines Feldes des aktuellen Datensatzes ein.
 yform_values_be_manager_relation_relation_table = Relationstabelle
 yform_values_be_media_preview = Preview
 yform_values_be_media_category = Medienpool Kategorie

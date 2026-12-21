@@ -498,7 +498,7 @@ class rex_yform_value_be_manager_relation extends rex_yform_value_abstract
                 'empty_option' => ['type' => 'boolean', 'label' => rex_i18n::msg('yform_values_be_manager_relation_empty_option')],
                 'empty_value' => ['type' => 'text',    'label' => rex_i18n::msg('yform_values_be_manager_relation_empty_value')],
                 'size' => ['type' => 'text', 'name' => 'boxheight',    'label' => rex_i18n::msg('yform_values_be_manager_relation_size')],
-                'filter' => ['type' => 'textarea', 'label' => rex_i18n::msg('yform_values_be_manager_relation_filter')],
+                'filter' => ['type' => 'textarea', 'label' => rex_i18n::msg('yform_values_be_manager_relation_filter'), 'notice' => rex_i18n::msg('yform_values_be_manager_relation_filter_notice')],
                 'relation_table' => ['type' => 'table', 'label' => rex_i18n::msg('yform_values_be_manager_relation_relation_table'), 'empty_option' => 1],
                 'attributes' => ['type' => 'text',    'label' => rex_i18n::msg('yform_values_defaults_attributes'), 'notice' => rex_i18n::msg('yform_values_defaults_attributes_notice')],
                 'notice' => ['type' => 'text',    'label' => rex_i18n::msg('yform_values_defaults_notice')],
