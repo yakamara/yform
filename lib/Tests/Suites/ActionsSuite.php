@@ -349,6 +349,37 @@ final class ActionsSuite extends AbstractTestSuite
         $this->assertSame(0, $this->mailer->count(), 'No mail should be sent for missing template.');
     }
 
+    // ---------- email ----------
+
+    public function testEmailActionShowsErrorMessageWhenSendingFails(): void
+    {
+        $yform = $this->freshForm('emailfail');
+        $yform->setObjectparams('data', ['name' => 'Tester']);
+        $yform->setValueField('text', ['name', 'Name']);
+        // An invalid recipient makes PHPMailer refuse to send without any network access.
+        $yform->setActionField('email', ['sender@example.com', 'not-an-address', 'Subject', 'Body', '<p class="mail-error">failed</p>']);
+        $yform->setFieldValue('send', [], '1');
+
+        $output = $yform->getForm();
+
+        $this->assertTrue((bool) $yform->objparams['actions_executed']);
+        $this->assertStringContains('<p class="mail-error">failed</p>', $output);
+    }
+
+    public function testEmailActionWithoutErrorMessageOutputsNothingExtra(): void
+    {
+        $yform = $this->freshForm('emailfail2');
+        $yform->setObjectparams('data', ['name' => 'Tester']);
+        $yform->setValueField('text', ['name', 'Name']);
+        $yform->setActionField('email', ['sender@example.com', 'not-an-address', 'Subject', 'Body']);
+        $yform->setFieldValue('send', [], '1');
+
+        $output = $yform->getForm();
+
+        $this->assertTrue((bool) $yform->objparams['actions_executed']);
+        $this->assertFalse(str_contains($output, 'mail-error'));
+    }
+
     // ---------- redirect ----------
 
     public function testRedirectActionKnownIssueExitsProcess(): void
