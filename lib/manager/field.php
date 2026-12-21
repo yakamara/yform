@@ -122,10 +122,18 @@ class rex_yform_manager_field implements ArrayAccess
         return $this->object->getDatabaseFieldDefault();
     }
 
+    /**
+     * True for be_manager_relation and for own value classes extending it (#1097).
+     */
+    public function isRelation(): bool
+    {
+        return 'value' === $this->getType() && $this->object instanceof rex_yform_value_be_manager_relation;
+    }
+
     public function getRelationTableNames()
     {
         $tables = [];
-        if ('be_manager_relation' == $this->getTypeName()) {
+        if ($this->isRelation()) {
             if ('' != $this->values['table']) {
                 $tables[] = $this->values['table'];
             }

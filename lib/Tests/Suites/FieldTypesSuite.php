@@ -16,6 +16,7 @@ use rex_yform_manager_dataset;
 use rex_yform_manager_query;
 use rex_yform_manager_table;
 use rex_yform_manager_table_api;
+use rex_yform_value_be_manager_relation;
 use rex_yform_value_choice;
 use rex_yform_value_php;
 use rex_yform_value_prio;
@@ -690,5 +691,32 @@ final class FieldTypesSuite extends AbstractTestSuite
 
         $stored = rex_sql::factory()->getArray('SELECT refs FROM ' . $main . ' WHERE id = :id', [':id' => $dataset->getId()]);
         $this->assertSame($ids[0] . ',' . $ids[1], $stored[0]['refs'] ?? null);
+    }
+
+    public function testOwnRelationClassIsRecognizedAsRelation(): void
+    {
+        // Own value classes extending be_manager_relation must work with joinRelation() (#1097).
+        if (!class_exists('rex_yform_value_unittest_relation', false)) {
+            class_alias((new class() extends rex_yform_value_be_manager_relation {})::class, 'rex_yform_value_unittest_relation');
+        }
+
+        $target = $this->buildTable('ft_ownrel_target', ['type_name' => 'text', 'name' => 'name'], [['name', 'varchar(191)']]);
+        $row = rex_yform_manager_dataset::create($target);
+        $row->setValue('name', 'Alpha');
+        $this->assertTrue($row->save(), 'Target row must be saved.');
+
+        $main = $this->buildTable('ft_ownrel_main', [
+            'type_name' => 'unittest_relation',
+            'name' => 'ref',
+            'table' => $target,
+            'field' => 'name',
+            'type' => 0,
+            'empty_option' => 1,
+        ], [['ref', 'int(10) unsigned']]);
+        rex_sql::factory()->setQuery('INSERT INTO ' . $main . ' (ref) VALUES (:ref)', [':ref' => $row->getId()]);
+
+        $this->assertArrayHasKey('ref', rex_yform_manager_table::require($main)->getRelations());
+        $names = rex_yform_manager_dataset::query($main)->joinRelation('ref', 'r')->findValues('r.name');
+        $this->assertSame(['Alpha'], $names);
     }
 }
