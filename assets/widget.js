@@ -219,10 +219,16 @@ $(document).on('rex:ready',function() {
 
                     if(multiple === "1") {
                         let viewObject = opener.document.getElementById('yform-dataset-view-' + opener_id);
-                        let option = opener.document.createElement("OPTION");
-                        option.text = value;
-                        option.value = id;
-                        viewObject.options.add(option, viewObject.options.length);
+                        // A dataset that is already selected is not added a second time (#1398).
+                        let alreadySelected = Array.prototype.some.call(viewObject.options, function (existing) {
+                            return existing.value === String(id);
+                        });
+                        if (!alreadySelected) {
+                            let option = opener.document.createElement("OPTION");
+                            option.text = value;
+                            option.value = id;
+                            viewObject.options.add(option, viewObject.options.length);
+                        }
 
                         let realObject = opener.document.getElementById('yform-dataset-real-' + opener_id);
                         realObject.value = "";

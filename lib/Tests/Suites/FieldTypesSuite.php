@@ -660,4 +660,35 @@ final class FieldTypesSuite extends AbstractTestSuite
         $multiple = $this->renderBeLink(['links', 'Links', '1', '', '4711']);
         $this->assertStringContains('category_id=4711', $multiple);
     }
+
+    // ---------- be_manager_relation ----------
+
+    public function testRelationMultipleStoresEachIdOnce(): void
+    {
+        $target = $this->buildTable('ft_rel_target', ['type_name' => 'text', 'name' => 'name'], [['name', 'varchar(191)']]);
+        $ids = [];
+        foreach (['Alpha', 'Beta'] as $name) {
+            $row = rex_yform_manager_dataset::create($target);
+            $row->setValue('name', $name);
+            $this->assertTrue($row->save(), 'Target row must be saved.');
+            $ids[] = $row->getId();
+        }
+
+        $main = $this->buildTable('ft_rel_main', [
+            'type_name' => 'be_manager_relation',
+            'name' => 'refs',
+            'table' => $target,
+            'field' => 'name',
+            'type' => 3,
+            'empty_option' => 1,
+        ], [['refs', 'text']]);
+
+        // The popup used to allow picking the same dataset twice (#1398).
+        $dataset = rex_yform_manager_dataset::create($main);
+        $dataset->setValue('refs', $ids[0] . ',' . $ids[0] . ',' . $ids[1]);
+        $this->assertTrue($dataset->save(), implode(' ', $dataset->getMessages()));
+
+        $stored = rex_sql::factory()->getArray('SELECT refs FROM ' . $main . ' WHERE id = :id', [':id' => $dataset->getId()]);
+        $this->assertSame($ids[0] . ',' . $ids[1], $stored[0]['refs'] ?? null);
+    }
 }

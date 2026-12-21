@@ -84,7 +84,8 @@ class rex_yform_value_be_manager_relation extends rex_yform_value_abstract
         if (count($this->getValue()) > 0) {
             $listValues = self::getListValues($this->relation['target_table'], $this->relation['target_field'], $filter);
             foreach ((array) $this->getValue() as $v) {
-                if (is_scalar($v) && isset($listValues[$v])) {
+                // Each related dataset counts only once, even if it was selected twice (#1398).
+                if (is_scalar($v) && isset($listValues[$v]) && !isset($viewOptions[(string) $v])) {
                     $values[] = $v;
                     $valueName = $listValues[$v] . ' [id=' . $v . ']';
                     $options[] = ['id' => $v, 'name' => $valueName];
