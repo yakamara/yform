@@ -18,11 +18,21 @@ Version 5.0.3 - XX.XX.2026
 * `choice`: Neue Option „Art der Suche“ (UND/ODER) für die Backend-Suche bei Mehrfachauswahl (#943, #1537, #1627, @bitshiftersgmbh).
 * Actions: `setActionField()` nimmt Parameter auch mit Namen an, z. B. `['table' => …, 'where' => …]`, wie schon `setValueField()` und `setValidateField()` (#1120, #1631, #1632, @tyrant88).
 * YOrm: Fehlt in einer Abfrage für `find()` die Spalte `id`, nennt die Warnung die Tabelle und verweist auf `findValues()` und `findValuesRaw()` (#481, #1630, @tyrant88).
+* `be_link`: Neue Option „Kategorie der Linkmap“, die Linkmap öffnet dann in dieser Kategorie (#276).
+* E-Mail-Templates lassen sich in der Liste kopieren, die Kopie bekommt einen freien Schlüssel wie `<key>_copy` und öffnet sich zum Bearbeiten (#963).
+* Relationen: Eigene Feldklassen, die von `rex_yform_value_be_manager_relation` erben, gelten als Relation, z. B. für `joinRelation()`. Neu ist `rex_yform_manager_field::isRelation()` (#1097).
+* Setup: Das Formbuilder-Modul wird über den Modulschlüssel `yform_formbuilder` erkannt, ältere Installationen weiter über den Text im Output. Ein Modul ohne Schlüssel bekommt ihn beim Aktualisieren (#1360).
+* E-Mail-Templates: `body_html` ist jetzt `LONGTEXT`, damit lange HTML-Mails nicht abgeschnitten werden (#1597).
+* Suche: Der Hinweis unter dem Suchfeld zeigt Beispiele für Platzhalter wie `*name*`. Der Filter von `be_manager_relation` hat einen Hinweis zur Schreibweise (#1595, #454).
+* `resetbutton` ist als veraltet markiert und erscheint in der Feldübersicht entsprechend (#1381).
+* `rex_yform_manager_table::getTableName()` gilt für die Taint-Analyse als SQL-sicher (#1314).
 
 ### Korrekturen
 
 * Action `email`: Scheitert der Versand, wird der als letzter Parameter angegebene Fehlertext ausgegeben, wie bei `tpl2email`. Bisher wurde das Ergebnis ignoriert (#1298, #1357, #1629, @tyrant88).
 * `choice`: Die Backend-Suche bei Einfachauswahl verknüpft mehrere gewählte Werte mit ODER, vorher gab es dabei nie einen Treffer (#1627).
+* `be_manager_relation`: Bei Mehrfachauswahl im Popup lässt sich ein Datensatz nicht mehr doppelt wählen, und der Server speichert jede ID nur einmal (#1398).
+* Action `create_table`: Felder ohne Namen, etwa ein Submit-Button ohne Bezeichnung, führen nicht mehr zu einem SQL-Fehler (#780).
 * `rex_yform_manager_table_api::setTableField()` sucht vorhandene Felder direkt in `rex_yform_field`, damit Felder mit nicht ladbarem Feldtyp beim Tableset-Import nicht erneut angelegt werden (#1575, #1621, @tyrant88).
 * `upload`: Das Dateifeld bekommt kein `required`-Attribut mehr, wenn bereits eine Datei vorhanden ist, die Prüfung auf dem Server bleibt (#1510, #1620, @tyrant88).
 * `choice`: Bei negativen Werten bleibt das Minus in der ID erhalten, damit z. B. `1` und `-1` keine doppelte ID mehr bekommen (#1224, #1619, @tyrant88).
@@ -34,6 +44,7 @@ Version 5.0.3 - XX.XX.2026
 ### Doku
 
 * Eigene Felder: Bei `choices` in `getDefinitions()` wird der Schlüssel gespeichert, ein Array ohne Schlüssel speichert daher den Index (#938, #1617, @tyrant88).
+* `validate|in_table`: Der optionale Parameter für eine zusätzliche WHERE-Bedingung ist dokumentiert (#1421).
 
 Version 5.0.2 - 12.05.2026
 --------------------------
