@@ -610,4 +610,14 @@ final class FieldTypesSuite extends AbstractTestSuite
         $this->assertSame('1', $field->getElement('no_db'));
         $this->assertFalse($field->getElement('search_type'), 'New options must not shift the positional pipe notation.');
     }
+
+    public function testResetbuttonIsListedAsDeprecatedInHelp(): void
+    {
+        // The formbuilder help moves deprecated fields into their own section (#1381).
+        $help = rex_yform::showHelp();
+        $this->assertTrue(
+            1 === preg_match('/<tr class="yform-classes-deprecated"><th data-title="Value"><span[^>]*><code>resetbutton<\/code>/', $help),
+            'resetbutton must appear in the deprecated section of the help.',
+        );
+    }
 }

@@ -1058,6 +1058,7 @@ $yform->setValueField('prio', array("prio","Reihenfolge"));
 
 #### resetbutton
 
+> Veraltet: Ein Reset-Button verwirft mit einem Klick alle Eingaben und wird in einer späteren Version entfernt.
 
 ###### Definition
 	definiert einen Reset-Button, mit dem Eingaben zurückgesetzt werden können.

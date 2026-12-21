@@ -22,4 +22,12 @@ class rex_yform_value_resetbutton extends rex_yform_value_abstract
     {
         return 'resetbutton|name|label|value|cssclassname';
     }
+
+    /**
+     * A reset button discards all input with one click and is rarely wanted (#1381).
+     */
+    public function isDeprecated(): bool
+    {
+        return true;
+    }
 }
