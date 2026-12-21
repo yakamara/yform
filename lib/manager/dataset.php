@@ -763,7 +763,11 @@ class rex_yform_manager_dataset
      */
     final protected static function fromSqlData(array $data, string $table): self
     {
-        $id = (int) $data['id'];
+        if (!array_key_exists('id', $data)) {
+            trigger_error(sprintf('Query for table "%s" does not select the column "id", which is required for datasets. Use findValues() or findValuesRaw() to fetch single columns.', $table), E_USER_WARNING);
+        }
+
+        $id = (int) ($data['id'] ?? 0);
         $class = self::tableToModel($table);
 
         /** @var static $dataset */
