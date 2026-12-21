@@ -252,7 +252,7 @@ class rex_yform_value_choice extends rex_yform_value_abstract
             'choice',
             [
                 'name' => $params['field']->getName(),
-                'label' => $params['field']->getLabel(),
+                'label' => $params['field']->getElement('label'),
                 'choices' => $choices,
                 'multiple' => 1,
                 'notice' => rex_i18n::msg('yform_search_defaults_select_notice'),
