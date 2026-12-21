@@ -16,9 +16,12 @@ Version 5.0.3 - XX.XX.2026
 * `prio`: Neue Option `label_expression` – ein SQL-Ausdruck wie `CONCAT(lastname, ", ", firstname)` als Beschriftung im Sortier-Widget, er ersetzt „Anzeige“ (#1592, @tbaddade).
 * `datetime`: Neues Widget `input:datetime-local` mit nativem Datums- und Zeitwähler; Werte im Format `2026-12-20T14:30` werden angenommen statt als `0000-00-00 00:00:00` gespeichert (#1216, #1532, #1626, @ynamite).
 * `choice`: Neue Option „Art der Suche“ (UND/ODER) für die Backend-Suche bei Mehrfachauswahl (#943, #1537, #1627, @bitshiftersgmbh).
+* Actions: `setActionField()` nimmt Parameter auch mit Namen an, z. B. `['table' => …, 'where' => …]`, wie schon `setValueField()` und `setValidateField()` (#1120, #1631, #1632, @tyrant88).
+* YOrm: Fehlt in einer Abfrage für `find()` die Spalte `id`, nennt die Warnung die Tabelle und verweist auf `findValues()` und `findValuesRaw()` (#481, #1630, @tyrant88).
 
 ### Korrekturen
 
+* Action `email`: Scheitert der Versand, wird der als letzter Parameter angegebene Fehlertext ausgegeben, wie bei `tpl2email`. Bisher wurde das Ergebnis ignoriert (#1298, #1357, #1629, @tyrant88).
 * `choice`: Die Backend-Suche bei Einfachauswahl verknüpft mehrere gewählte Werte mit ODER, vorher gab es dabei nie einen Treffer (#1627).
 * `rex_yform_manager_table_api::setTableField()` sucht vorhandene Felder direkt in `rex_yform_field`, damit Felder mit nicht ladbarem Feldtyp beim Tableset-Import nicht erneut angelegt werden (#1575, #1621, @tyrant88).
 * `upload`: Das Dateifeld bekommt kein `required`-Attribut mehr, wenn bereits eine Datei vorhanden ist, die Prüfung auf dem Server bleibt (#1510, #1620, @tyrant88).
