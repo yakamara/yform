@@ -1490,6 +1490,36 @@ echo $yform->getForm();
 ?>
 ```
 
+### Parameter mit Namen übergeben
+
+In PHP lassen sich die Parameter statt nach Position auch mit Namen übergeben. Parameter, die nicht gebraucht werden, kann man dann weglassen:
+
+```php
+// nach Position
+$yform->setActionField('tpl2email', ['kontakt', 'email', '', '<p>Fehler beim Versand</p>']);
+
+// mit Namen
+$yform->setActionField('tpl2email', ['template' => 'kontakt', 'to' => 'email', 'error_message' => '<p>Fehler beim Versand</p>']);
+```
+
+| Action | Parameter in der Reihenfolge der Positionen |
+|---|---|
+| `callback` | `function`, `action_type` |
+| `copy_value` | `from`, `to` |
+| `create_table` | `table` |
+| `db` | `table`, `where` |
+| `db_query` | `query`, `names` |
+| `email` | `from`, `to`, `subject`, `body`, `error_message` |
+| `encrypt_value` | `names`, `function`, `target` |
+| `html` | `html` |
+| `logger` | `text`, `level` |
+| `manage_db` | `table`, `where` |
+| `php` | `php` |
+| `readtable` | `table`, `field`, `name` |
+| `redirect` | `target`, `source`, `source_name` |
+| `showtext` | `text`, `prepend`, `append`, `format` |
+| `tpl2email` | `template`, `to`, `to_name`, `error_message` |
+
 ### Action-Klassen
 
 #### callback

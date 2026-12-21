@@ -49,4 +49,19 @@ class rex_yform_action_email extends rex_yform_action_abstract
     {
         return 'action|email|from@email.de|to@email.de|Mailsubject|Mailbody###name###|[Fehlermeldung wenn Versand fehlgeschlagen ist/html]';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'email',
+            'values' => [
+                'from' => ['type' => 'text', 'label' => 'Absender'],
+                'to' => ['type' => 'text', 'label' => 'Empfänger'],
+                'subject' => ['type' => 'text', 'label' => 'Betreff'],
+                'body' => ['type' => 'text', 'label' => 'Text'],
+                'error_message' => ['type' => 'text', 'label' => 'Fehlermeldung, wenn der Versand fehlgeschlagen ist'],
+            ],
+        ];
+    }
 }

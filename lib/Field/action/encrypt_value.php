@@ -46,4 +46,17 @@ class rex_yform_action_encrypt_value extends rex_yform_action_abstract
     {
         return 'action|encrypt|label[,label2,label3]|md5|[save_in_this_label]';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'encrypt_value',
+            'values' => [
+                'names' => ['type' => 'text', 'label' => 'Feldnamen (komma-getrennt)'],
+                'function' => ['type' => 'text', 'label' => 'Funktion (z.B. md5)'],
+                'target' => ['type' => 'text', 'label' => 'Feldname, in dem das Ergebnis gespeichert wird'],
+            ],
+        ];
+    }
 }

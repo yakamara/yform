@@ -380,6 +380,24 @@ final class ActionsSuite extends AbstractTestSuite
         $this->assertFalse(str_contains($output, 'mail-error'));
     }
 
+    // ---------- named parameters ----------
+
+    public function testActionParametersByName(): void
+    {
+        $yform = $this->freshForm('named');
+        $yform->setObjectparams('data', ['name' => 'Tester']);
+        $yform->setValueField('text', ['name', 'Name']);
+        $yform->setActionField('copy_value', ['from' => 'name', 'to' => 'copy']);
+        $yform->setActionField('showtext', ['text' => 'Hello ###name###', 'append' => '</p>', 'prepend' => '<p>', 'format' => '0']);
+        $yform->setFieldValue('send', [], '1');
+
+        $output = $yform->getForm();
+
+        $this->assertTrue((bool) $yform->objparams['actions_executed']);
+        $this->assertSame('Tester', $yform->objparams['value_pool']['sql']['copy'] ?? null);
+        $this->assertStringContains('<p>Hello Tester</p>', $output);
+    }
+
     // ---------- redirect ----------
 
     public function testRedirectActionKnownIssueExitsProcess(): void

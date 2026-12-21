@@ -131,4 +131,16 @@ class rex_yform_action_db extends rex_yform_action_abstract
     {
         return 'action|db|tblname|[where(id=2)/main_where]';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'db',
+            'values' => [
+                'table' => ['type' => 'text', 'label' => 'Tabelle'],
+                'where' => ['type' => 'text', 'label' => 'WHERE-Bedingung (z.B. id=2 oder main_where)'],
+            ],
+        ];
+    }
 }

@@ -51,4 +51,16 @@ class rex_yform_action_callback extends rex_yform_action_abstract
     {
         return 'action|callback|mycallback / myclass::mycallback|pre/post/[normal]';
     }
+
+    public function getDefinitions(): array
+    {
+        return [
+            'type' => 'action',
+            'name' => 'callback',
+            'values' => [
+                'function' => ['type' => 'text', 'label' => 'Funktion oder Klasse::Methode'],
+                'action_type' => ['type' => 'text', 'label' => 'Zeitpunkt: pre, post oder normal'],
+            ],
+        ];
+    }
 }
