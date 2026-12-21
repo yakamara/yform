@@ -40,11 +40,13 @@ class rex_yform_action_email extends rex_yform_action_abstract
             }
         }
         // $mail->IsHTML(true);
-        $mail->Send();
+        if (!$mail->Send() && '' != $this->getElement(6)) {
+            $this->params['output'] .= $this->getElement(6);
+        }
     }
 
     public function getDescription(): string
     {
-        return 'action|email|from@email.de|to@email.de|Mailsubject|Mailbody###name###';
+        return 'action|email|from@email.de|to@email.de|Mailsubject|Mailbody###name###|[Fehlermeldung wenn Versand fehlgeschlagen ist/html]';
     }
 }
