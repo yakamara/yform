@@ -10,6 +10,7 @@ use rex;
 use rex_sql;
 use rex_sql_column;
 use rex_sql_table;
+use rex_user;
 use rex_yform;
 use rex_yform_manager_dataset;
 use rex_yform_manager_query;
@@ -619,5 +620,44 @@ final class FieldTypesSuite extends AbstractTestSuite
             1 === preg_match('/<tr class="yform-classes-deprecated"><th data-title="Value"><span[^>]*><code>resetbutton<\/code>/', $help),
             'resetbutton must appear in the deprecated section of the help.',
         );
+    }
+
+    // ---------- be_link ----------
+
+    private function renderBeLink(array $values): string
+    {
+        // The link widget needs a backend user (permission check of the link map).
+        $rows = rex_sql::factory()->getArray('SELECT id FROM ' . rex::getTable('user') . ' WHERE admin = 1 LIMIT 1');
+        $adminId = (int) ($rows[0]['id'] ?? 0);
+        $admin = $adminId > 0 ? rex_user::get($adminId) : null;
+        if (null === $admin) {
+            $this->markSkipped('No admin user available.');
+        }
+
+        $previousUser = rex::getProperty('user');
+        rex::setProperty('user', $admin);
+        try {
+            $yform = new rex_yform();
+            $yform->setObjectparams('form_name', 'bl_' . substr(uniqid(), -6));
+            $yform->setObjectparams('csrf_protection', false);
+            $yform->setObjectparams('form_exit', false);
+            $yform->setValueField('be_link', $values);
+            $yform->executeFields();
+
+            return implode('', $yform->objparams['form_output']);
+        } finally {
+            rex::setProperty('user', $previousUser);
+        }
+    }
+
+    public function testBeLinkOpensLinkmapInConfiguredCategory(): void
+    {
+        // Pipe order: name|label|multiple|notice|category – category is appended, notice keeps its position (#276).
+        $output = $this->renderBeLink(['link', 'Link', '0', 'Linkhinweis', '4711']);
+        $this->assertStringContains('category_id=4711', $output);
+        $this->assertStringContains('Linkhinweis', $output);
+
+        $multiple = $this->renderBeLink(['links', 'Links', '1', '', '4711']);
+        $this->assertStringContains('category_id=4711', $multiple);
     }
 }

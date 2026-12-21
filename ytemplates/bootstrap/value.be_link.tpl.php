@@ -8,14 +8,19 @@
 $counter ??= 1;
 
 $buttonId = 'yf_' . uniqid() . '_' . $counter;
-$categoryId = 0;
 $name = $this->getFieldName();
 $value = rex_escape($this->getValue() ?? '');
 
+// Category in which the link map opens (#276).
+$widgetArgs = [];
+if ('' != $this->getElement('category')) {
+    $widgetArgs['category'] = (int) $this->getElement('category');
+}
+
 if (1 == $this->getElement('multiple')) {
-    $widget = rex_var_linklist::getWidget($buttonId, $name, $value, []);
+    $widget = rex_var_linklist::getWidget($buttonId, $name, $value, $widgetArgs);
 } else {
-    $widget = rex_var_link::getWidget($buttonId, $name, $value, []);
+    $widget = rex_var_link::getWidget($buttonId, $name, $value, $widgetArgs);
 }
 
 $class_group = trim('form-group ' . $this->getHTMLClass() . ' ' . $this->getWarningClass());
