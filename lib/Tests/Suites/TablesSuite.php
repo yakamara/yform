@@ -6,6 +6,7 @@ namespace Redaxo\YForm\Tests\Suites;
 
 use Exception;
 use Redaxo\YForm\Test\AbstractTestSuite;
+use rex;
 use rex_sql;
 use rex_sql_column;
 use rex_sql_table;
@@ -379,5 +380,13 @@ final class TablesSuite extends AbstractTestSuite
         $imported = rex_yform_manager_table::require($renamed);
         $this->assertCount(2, $imported->getValueFields(), 'Value fields must survive renamed import.');
         $this->assertCount(1, $imported->getFields(['type_id' => 'validate']), 'Validators too.');
+    }
+
+    public function testEmailTemplateBodyHtmlIsLongtext(): void
+    {
+        // install.php (run by update.php) must widen body_html, so long HTML mails fit (#1597).
+        $column = rex_sql_table::get(rex::getTable('yform_email_template'))->getColumn('body_html');
+        $this->assertNotNull($column);
+        $this->assertSame('longtext', $column->getType());
     }
 }
