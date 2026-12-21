@@ -39,7 +39,17 @@ $show_list = true;
 // ausgeführt, wer sie bearbeiten kann, kann damit beliebigen Code auf dem Server ausführen.
 $readonly = rex::isLiveMode();
 
-if ($readonly && in_array($func, ['add', 'delete'], true)) {
+// Copy a template and open the copy for editing (#963).
+if ('copy' == $func && !$readonly && $template_id && rex_csrf_token::factory($_csrf_key)->isValid()) {
+    $copy_id = rex_yform_email_template::copyTemplate($template_id);
+    if ($copy_id) {
+        echo rex_view::success(rex_i18n::msg('yform_email_info_template_copied'));
+        $template_id = $copy_id;
+        $func = 'edit';
+    }
+}
+
+if ($readonly && in_array($func, ['add', 'delete', 'copy'], true)) {
     echo rex_view::error(rex_i18n::msg('yform_email_live_mode_readonly'));
 } elseif ($readonly && 'edit' == $func && $template) {
     echo rex_view::info(rex_i18n::msg('yform_email_live_mode_readonly'));
@@ -66,7 +76,7 @@ if ($readonly && in_array($func, ['add', 'delete'], true)) {
     $fragment->setVar('title', rex_escape((string) $template['name']), false);
     $fragment->setVar('body', $body, false);
     echo $fragment->parse('core/page/section.php');
-} elseif ('delete' == $func && !rex_csrf_token::factory($_csrf_key)->isValid()) {
+} elseif (in_array($func, ['delete', 'copy'], true) && !rex_csrf_token::factory($_csrf_key)->isValid()) {
     echo rex_view::error(rex_i18n::msg('csrf_token_invalid'));
 } elseif ('delete' == $func && $template_id) {
     rex_sql::factory()->setQuery('delete from ' . $table . ' where id=:template_id', ['template_id' => $template_id]);
@@ -246,6 +256,9 @@ if ($show_list) {
     $list->removeColumn('updatedate');
 
     if (!$readonly) {
+        $list->addColumn(rex_i18n::msg('yform_email_copy'), rex_i18n::msg('yform_email_copy'));
+        $list->setColumnParams(rex_i18n::msg('yform_email_copy'), ['page' => $page, 'func' => 'copy', 'template_id' => '###id###'] + rex_csrf_token::factory($_csrf_key)->getUrlParams());
+
         $list->addColumn(rex_i18n::msg('yform_delete'), rex_i18n::msg('yform_delete'));
         $list->setColumnParams(rex_i18n::msg('yform_delete'), ['page' => $page, 'func' => 'delete', 'template_id' => '###id###'] + rex_csrf_token::factory($_csrf_key)->getUrlParams());
         $list->addLinkAttribute(rex_i18n::msg('yform_delete'), 'onclick', 'return confirm(\' id=###id### ' . rex_i18n::msg('yform_delete') . ' ?\')');

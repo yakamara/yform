@@ -10,6 +10,7 @@ use rex;
 use rex_sql;
 use rex_sql_column;
 use rex_sql_table;
+use rex_yform_email_template;
 use rex_yform_manager_field;
 use rex_yform_manager_table;
 use rex_yform_manager_table_api;
@@ -388,5 +389,34 @@ final class TablesSuite extends AbstractTestSuite
         $column = rex_sql_table::get(rex::getTable('yform_email_template'))->getColumn('body_html');
         $this->assertNotNull($column);
         $this->assertSame('longtext', $column->getType());
+    }
+
+    public function testEmailTemplateCopyGetsFreeKeyAndSameContent(): void
+    {
+        $table = rex::getTable('yform_email_template');
+        $key = 'unittest_copy_' . substr(uniqid(), -6);
+        $sql = rex_sql::factory();
+        $sql->setTable($table);
+        $sql->setValues(['name' => $key, 'mail_from' => 'a@example.org', 'subject' => 'Betreff', 'body' => 'Text', 'body_html' => '<p>Text</p>', 'attachments' => '']);
+        $sql->insert();
+        $originalId = (int) $sql->getLastId();
+
+        try {
+            // Copying twice must not collide with the first copy (#963).
+            $first = rex_yform_email_template::copyTemplate($originalId);
+            $second = rex_yform_email_template::copyTemplate($originalId);
+            $this->assertNotNull($first);
+            $this->assertNotNull($second);
+
+            $copy1 = rex_yform_email_template::getTemplateById((int) $first);
+            $copy2 = rex_yform_email_template::getTemplateById((int) $second);
+            $this->assertSame($key . '_copy', $copy1['name'] ?? null);
+            $this->assertSame($key . '_copy2', $copy2['name'] ?? null);
+            $this->assertSame('<p>Text</p>', $copy1['body_html'] ?? null);
+            $this->assertSame('Betreff', $copy1['subject'] ?? null);
+            $this->assertNull(rex_yform_email_template::copyTemplate(0));
+        } finally {
+            rex_sql::factory()->setQuery('DELETE FROM ' . $table . ' WHERE name LIKE :name', ['name' => $key . '%']);
+        }
     }
 }

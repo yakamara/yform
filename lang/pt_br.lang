@@ -193,6 +193,8 @@ yform_email_delete_template = Deletar
 yform_email_info_template_added = Template adicionado
 yform_email_info_template_updated = Template atualizado
 yform_email_info_template_deleted = Template deletado
+yform_email_info_template_copied = Template copiado, edite a cópia aqui
+yform_email_copy = copiar
 
 yform_email_attachments = Anexos
 

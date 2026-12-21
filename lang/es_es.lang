@@ -290,6 +290,8 @@ yform_email_delete_template = Borrar
 yform_email_info_template_added = Plantilla fue agregada
 yform_email_info_template_updated = Plantilla ha sido actualizada
 yform_email_info_template_deleted = Plantilla ha sido eliminada
+yform_email_info_template_copied = Plantilla copiada, edite aquí la copia
+yform_email_copy = copiar
 
 yform_email_attachments = Adjuntos
 

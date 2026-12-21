@@ -297,6 +297,8 @@ yform_email_delete_template = Radera
 yform_email_info_template_added = Mallen tillfogades
 yform_email_info_template_updated = Mallen aktualiserades
 yform_email_info_template_deleted = Mallen raderades
+yform_email_info_template_copied = Mallen har kopierats, redigera kopian här
+yform_email_copy = kopiera
 
 yform_email_attachments = Bilagor
 
