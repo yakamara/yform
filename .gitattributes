@@ -2,3 +2,4 @@
 /.gitattributes export-ignore
 /.gitignore     export-ignore
 /scss           export-ignore
+/.github        export-ignore
