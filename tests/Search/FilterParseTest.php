@@ -4,6 +4,8 @@ namespace Yakamara\YForm\Tests\Search;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Yakamara\YForm\Attribute\AsTable;
+use Yakamara\YForm\Data\Query;
 use Yakamara\YForm\Field\Checkbox;
 use Yakamara\YForm\Field\Choice;
 use Yakamara\YForm\Field\CreatedAt;
@@ -18,6 +20,7 @@ use Yakamara\YForm\Search\BooleanFilter;
 use Yakamara\YForm\Search\ChoiceFilter;
 use Yakamara\YForm\Search\RangeFilter;
 use Yakamara\YForm\Search\TextFilter;
+use Yakamara\YForm\Table\Table;
 
 /**
  * @internal
@@ -98,6 +101,50 @@ final class FilterParseTest extends TestCase
     {
         self::assertSame(['from' => '08:00:00', 'to' => '12:30:59'], Time::new('start')->searchFilter()?->parse(['from' => '08:00', 'to' => '12:30']));
         self::assertNull(Time::new('start')->searchFilter()?->parse(['from' => '25:00']));
+    }
+
+    public function testMultipleChoiceMatchesAnySelectedOptionByDefault(): void
+    {
+        [$sql, $params] = self::searchChoice(Choice::new('tags')->options(['a' => 'A', 'b' => 'B'])->multiple());
+
+        self::assertStringContainsString('JSON_CONTAINS(`rex_test`.`tags`, ?) OR JSON_CONTAINS(`rex_test`.`tags`, ?)', $sql);
+        self::assertSame(['"a"', '"b"'], $params);
+    }
+
+    public function testMultipleChoiceCanRequireAllSelectedOptions(): void
+    {
+        [$sql, $params] = self::searchChoice(Choice::new('tags')->options(['a' => 'A', 'b' => 'B'])->multiple()->searchMatchAll());
+
+        self::assertStringContainsString('JSON_CONTAINS(`rex_test`.`tags`, ?) AND JSON_CONTAINS(`rex_test`.`tags`, ?)', $sql);
+        self::assertSame(['"a"', '"b"'], $params);
+    }
+
+    public function testSingleChoiceAlwaysMatchesAnySelectedOption(): void
+    {
+        [$sql, $params] = self::searchChoice(Choice::new('tags')->options(['a' => 'A', 'b' => 'B'])->searchMatchAll());
+
+        self::assertStringContainsString('`rex_test`.`tags` IN (?, ?)', $sql);
+        self::assertSame(['a', 'b'], $params);
+    }
+
+    /** @return array{string, list<mixed>} SQL and parameters of a search for the options `a` and `b` */
+    private static function searchChoice(Choice $field): array
+    {
+        $table = new class(new AsTable('rex_test')) extends Table {
+            public ?Choice $choice = null;
+
+            public function fields(): iterable
+            {
+                yield from null === $this->choice ? [] : [$this->choice];
+            }
+        };
+        $table->choice = $field;
+        $filter = $field->searchFilter();
+        self::assertInstanceOf(ChoiceFilter::class, $filter);
+
+        $query = new Query($table);
+        $filter->apply($query, $filter->parse(['a', 'b']));
+        return $query->toSql();
     }
 
     public function testChoiceKeepsOnlyKnownOptionsWithOriginalKeys(): void

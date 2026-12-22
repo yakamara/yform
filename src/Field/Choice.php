@@ -40,6 +40,7 @@ class Choice extends Field
     public protected(set) bool $multiple = false;
     public protected(set) bool $expanded = false;
     public protected(set) ?string $placeholder = null;
+    public protected(set) bool $searchMatchAll = false;
 
     /** @var array<int|string, string|array<int|string, string>>|class-string<BackedEnum>|Closure(): array<int|string, string|array<int|string, string>> */
     private array|string|Closure $optionSource = [];
@@ -71,6 +72,16 @@ class Choice extends Field
     public function placeholder(?string $placeholder): static
     {
         $this->placeholder = $placeholder;
+        return $this;
+    }
+
+    /**
+     * Backend search of a multiple choice: records must contain all selected options instead of at least one.
+     * Single choices always match any of the selected options.
+     */
+    public function searchMatchAll(bool $all = true): static
+    {
+        $this->searchMatchAll = $all;
         return $this;
     }
 
@@ -218,11 +229,12 @@ class Choice extends Field
             return new ChoiceFilter($this, $options);
         }
         return new ChoiceFilter($this, $options, function (Query $query, array $values): void {
-            $query->whereAny(function (Query $q) use ($values): void {
+            $conditions = function (Query $q) use ($values): void {
                 foreach ($values as $value) {
                     $q->whereJsonContains($this->name, $value);
                 }
-            });
+            };
+            $this->searchMatchAll ? $query->whereAll($conditions) : $query->whereAny($conditions);
         });
     }
 }
