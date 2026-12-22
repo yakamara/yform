@@ -152,19 +152,22 @@ abstract class FormDefinition
 
         if ($submitted) {
             $submission = new Submission($this, $form);
+            $current = null;
             try {
                 foreach ($this->actions() as $action) {
                     if ($action->shouldRun($submission)) {
+                        $current = $action;
                         $action->execute($submission);
                     }
                 }
+                $current = null;
                 Extension::dispatch(new ExtensionPoint('YFORM_FORM_SUBMITTED', $submission, ['form' => $this], true));
             } catch (ValidationException) {
                 // An action (e.g. SaveRecord) reported field errors on the form.
                 return $this->renderForm($form, $honeypotName);
             } catch (Throwable $e) {
-                $form->errors->addGlobal(I18n::rawMsg('yform_form_action_error'));
-                Logger::logException($e);
+                $form->errors->addGlobal($current?->failureMessage($submission) ?? I18n::rawMsg('yform_form_action_error'));
+                $this->reportActionError($e);
                 return $this->renderForm($form, $honeypotName);
             }
             if (null !== $submission->redirectUrl) {
@@ -174,6 +177,12 @@ abstract class FormDefinition
         }
 
         return $this->renderForm($form, $honeypotName);
+    }
+
+    /** Called with the exception of a failed action; writes it to the system log. */
+    protected function reportActionError(Throwable $exception): void
+    {
+        Logger::logException($exception);
     }
 
     private function renderForm(Form $form, string $honeypotName): string

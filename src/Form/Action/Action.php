@@ -20,14 +20,33 @@ use Yakamara\YForm\Form\Definition\FormDefinition;
  * }
  * ```
  *
- * Throwing aborts the remaining actions; the form is shown again with an error message.
+ * Throwing aborts the remaining actions; the form is shown again with an error message — the general one or the
+ * one set with {@see errorMessage()}.
  */
 abstract class Action
 {
     /** @var (Closure(Submission): bool)|null */
     private ?Closure $condition = null;
 
+    private ?string $errorMessage = null;
+
     abstract public function execute(Submission $submission): void;
+
+    /**
+     * Message shown at the form if this action fails, instead of the general one. `{field}` placeholders are
+     * replaced; the text is escaped on output.
+     */
+    public function errorMessage(?string $message): static
+    {
+        $this->errorMessage = $message;
+        return $this;
+    }
+
+    /** The own error message of this action for the submission, `null` without one. */
+    public function failureMessage(Submission $submission): ?string
+    {
+        return null === $this->errorMessage ? null : $submission->interpolate($this->errorMessage);
+    }
 
     /** Runs the action only if the condition returns `true`. */
     public function when(Closure $condition): static
