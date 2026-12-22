@@ -147,7 +147,7 @@ yield CreatedAt::create()->label('Erstellt')->filterable();
 | Date, DateTime, `CreatedAt`/`UpdatedAt` | Datumsbereich; bei DateTime zählt jeweils der ganze Tag |
 | Time | Uhrzeitbereich |
 | Checkbox | alle / ja / nein |
-| Choice | Mehrfachauswahl; bei `multiple()` trifft jede gewählte Option |
+| Choice | Mehrfachauswahl; bei `multiple()` trifft jede gewählte Option, mit `searchMatchAll()` müssen alle gewählten enthalten sein |
 | BelongsTo, ManyToMany | Mehrfachauswahl der Zieldatensätze, auch solcher, die `filter()` bei der Eingabe ausblendet |
 | Password, Article, HasMany | keine Detailsuche |
 
@@ -275,8 +275,10 @@ anhängen und mit `->when(fn (Submission $s) => …)` an eine Bedingung knüpfen
   Text-Teil der Mail entsteht automatisch.
 - **Eigene Aktionen** erben von `Action` und implementieren `execute(Submission $submission)`.
 - **Schutz:** CSRF-Schutz und ein Honeypot gegen Bots sind eingebaut.
-- **Fehler:** Scheitert eine Aktion, wird das Formular mit Fehlermeldung erneut angezeigt. Fehler aus der Tabelle,
-  etwa bei der Eindeutigkeit, erscheinen am passenden Feld.
+- **Fehler:** Scheitert eine Aktion, wird das Formular mit Fehlermeldung erneut angezeigt und die folgenden
+  Aktionen laufen nicht mehr. Fehler aus der Tabelle, etwa bei der Eindeutigkeit, erscheinen am passenden Feld.
+  Jede Aktion kann einen eigenen Text bekommen:
+  `new SendMail(…)->errorMessage('Die Mail konnte nicht gesendet werden.')`.
 
 ## Themes
 
@@ -359,7 +361,6 @@ bearbeitet werden dürfen.
 
 ## Noch offen
 
-- Upload-Feld (Dateien außerhalb des Medienpools)
 - Sortierfeld mit Drag & Drop in der Liste (Ersatz für `prio`)
 - Filter für Redakteure (gespeicherte Filter pro Rolle/Liste)
 - Historie, CSV-Import/-Export, Mehrfachbearbeitung
