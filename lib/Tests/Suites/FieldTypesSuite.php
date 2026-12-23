@@ -10,11 +10,13 @@ use rex;
 use rex_sql;
 use rex_sql_column;
 use rex_sql_table;
+use rex_user;
 use rex_yform;
 use rex_yform_manager_dataset;
 use rex_yform_manager_query;
 use rex_yform_manager_table;
 use rex_yform_manager_table_api;
+use rex_yform_value_be_manager_relation;
 use rex_yform_value_choice;
 use rex_yform_value_php;
 use rex_yform_value_prio;
@@ -609,5 +611,112 @@ final class FieldTypesSuite extends AbstractTestSuite
         $this->assertSame('Hinweis', $field->getElement('notice'));
         $this->assertSame('1', $field->getElement('no_db'));
         $this->assertFalse($field->getElement('search_type'), 'New options must not shift the positional pipe notation.');
+    }
+
+    public function testResetbuttonIsListedAsDeprecatedInHelp(): void
+    {
+        // The formbuilder help moves deprecated fields into their own section (#1381).
+        $help = rex_yform::showHelp();
+        $this->assertTrue(
+            1 === preg_match('/<tr class="yform-classes-deprecated"><th data-title="Value"><span[^>]*><code>resetbutton<\/code>/', $help),
+            'resetbutton must appear in the deprecated section of the help.',
+        );
+    }
+
+    // ---------- be_link ----------
+
+    private function renderBeLink(array $values): string
+    {
+        // The link widget needs a backend user (permission check of the link map).
+        $rows = rex_sql::factory()->getArray('SELECT id FROM ' . rex::getTable('user') . ' WHERE admin = 1 LIMIT 1');
+        $adminId = (int) ($rows[0]['id'] ?? 0);
+        $admin = $adminId > 0 ? rex_user::get($adminId) : null;
+        if (null === $admin) {
+            $this->markSkipped('No admin user available.');
+        }
+
+        $previousUser = rex::getProperty('user');
+        rex::setProperty('user', $admin);
+        try {
+            $yform = new rex_yform();
+            $yform->setObjectparams('form_name', 'bl_' . substr(uniqid(), -6));
+            $yform->setObjectparams('csrf_protection', false);
+            $yform->setObjectparams('form_exit', false);
+            $yform->setValueField('be_link', $values);
+            $yform->executeFields();
+
+            return implode('', $yform->objparams['form_output']);
+        } finally {
+            rex::setProperty('user', $previousUser);
+        }
+    }
+
+    public function testBeLinkOpensLinkmapInConfiguredCategory(): void
+    {
+        // Pipe order: name|label|multiple|notice|category – category is appended, notice keeps its position (#276).
+        $output = $this->renderBeLink(['link', 'Link', '0', 'Linkhinweis', '4711']);
+        $this->assertStringContains('category_id=4711', $output);
+        $this->assertStringContains('Linkhinweis', $output);
+
+        $multiple = $this->renderBeLink(['links', 'Links', '1', '', '4711']);
+        $this->assertStringContains('category_id=4711', $multiple);
+    }
+
+    // ---------- be_manager_relation ----------
+
+    public function testRelationMultipleStoresEachIdOnce(): void
+    {
+        $target = $this->buildTable('ft_rel_target', ['type_name' => 'text', 'name' => 'name'], [['name', 'varchar(191)']]);
+        $ids = [];
+        foreach (['Alpha', 'Beta'] as $name) {
+            $row = rex_yform_manager_dataset::create($target);
+            $row->setValue('name', $name);
+            $this->assertTrue($row->save(), 'Target row must be saved.');
+            $ids[] = $row->getId();
+        }
+
+        $main = $this->buildTable('ft_rel_main', [
+            'type_name' => 'be_manager_relation',
+            'name' => 'refs',
+            'table' => $target,
+            'field' => 'name',
+            'type' => 3,
+            'empty_option' => 1,
+        ], [['refs', 'text']]);
+
+        // The popup used to allow picking the same dataset twice (#1398).
+        $dataset = rex_yform_manager_dataset::create($main);
+        $dataset->setValue('refs', $ids[0] . ',' . $ids[0] . ',' . $ids[1]);
+        $this->assertTrue($dataset->save(), implode(' ', $dataset->getMessages()));
+
+        $stored = rex_sql::factory()->getArray('SELECT refs FROM ' . $main . ' WHERE id = :id', [':id' => $dataset->getId()]);
+        $this->assertSame($ids[0] . ',' . $ids[1], $stored[0]['refs'] ?? null);
+    }
+
+    public function testOwnRelationClassIsRecognizedAsRelation(): void
+    {
+        // Own value classes extending be_manager_relation must work with joinRelation() (#1097).
+        if (!class_exists('rex_yform_value_unittest_relation', false)) {
+            class_alias((new class() extends rex_yform_value_be_manager_relation {})::class, 'rex_yform_value_unittest_relation');
+        }
+
+        $target = $this->buildTable('ft_ownrel_target', ['type_name' => 'text', 'name' => 'name'], [['name', 'varchar(191)']]);
+        $row = rex_yform_manager_dataset::create($target);
+        $row->setValue('name', 'Alpha');
+        $this->assertTrue($row->save(), 'Target row must be saved.');
+
+        $main = $this->buildTable('ft_ownrel_main', [
+            'type_name' => 'unittest_relation',
+            'name' => 'ref',
+            'table' => $target,
+            'field' => 'name',
+            'type' => 0,
+            'empty_option' => 1,
+        ], [['ref', 'int(10) unsigned']]);
+        rex_sql::factory()->setQuery('INSERT INTO ' . $main . ' (ref) VALUES (:ref)', [':ref' => $row->getId()]);
+
+        $this->assertArrayHasKey('ref', rex_yform_manager_table::require($main)->getRelations());
+        $names = rex_yform_manager_dataset::query($main)->joinRelation('ref', 'r')->findValues('r.name');
+        $this->assertSame(['Alpha'], $names);
     }
 }

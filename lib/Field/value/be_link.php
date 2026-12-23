@@ -38,6 +38,8 @@ class rex_yform_value_be_link extends rex_yform_value_abstract
                 'label' => ['type' => 'text',   'label' => rex_i18n::msg('yform_values_defaults_label')],
                 'multiple' => ['type' => 'checkbox',   'label' => rex_i18n::msg('yform_values_be_link_multiple')],
                 'notice' => ['type' => 'text',    'label' => rex_i18n::msg('yform_values_defaults_notice')],
+                // New options go to the end, so existing pipe notations keep their positions.
+                'category' => ['type' => 'text',    'label' => rex_i18n::msg('yform_values_be_link_category'), 'notice' => rex_i18n::msg('yform_values_be_link_category_notice')],
             ],
             'description' => rex_i18n::msg('yform_values_be_link_description'),
             'formbuilder' => false,

@@ -37,6 +37,35 @@ class rex_yform_email_template
         return false;
     }
 
+    /**
+     * Copies a template under a free key ("<key>_copy", "<key>_copy2", …) and returns the new id (#963).
+     */
+    public static function copyTemplate(int $template_id): ?int
+    {
+        $template = self::getTemplateById($template_id);
+        if (!$template) {
+            return null;
+        }
+
+        $table = rex::getTablePrefix() . 'yform_email_template';
+        $sql = rex_sql::factory();
+        $base = $template['name'] . '_copy';
+        $name = $base;
+        for ($i = 2; $sql->getArray('select id from ' . $table . ' where name = :name', ['name' => $name]); ++$i) {
+            $name = $base . $i;
+        }
+
+        unset($template['id']);
+        $template['name'] = $name;
+        $template['updatedate'] = date(rex_sql::FORMAT_DATETIME);
+
+        $sql->setTable($table);
+        $sql->setValues($template);
+        $sql->insert();
+
+        return (int) $sql->getLastId();
+    }
+
     public static function replaceVars(array $template, $er = [])
     {
         $r = rex_extension::registerPoint(new rex_extension_point(

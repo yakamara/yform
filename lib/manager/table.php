@@ -128,6 +128,11 @@ class rex_yform_manager_table implements ArrayAccess
 
     // -------------------------------------------------------------------------
 
+    /**
+     * The table name comes from the table definition, not from request data.
+     *
+     * @psalm-taint-escape sql
+     */
     public function getTableName(): string
     {
         return $this->values['table_name'];
@@ -310,7 +315,7 @@ class rex_yform_manager_table implements ArrayAccess
     public function getRelations()
     {
         if (null === $this->relations) {
-            $this->relations = $this->getValueFields(['type_name' => 'be_manager_relation']);
+            $this->relations = array_filter($this->getValueFields(), static fn (rex_yform_manager_field $field) => $field->isRelation());
         }
 
         return $this->relations;
@@ -323,7 +328,7 @@ class rex_yform_manager_table implements ArrayAccess
      */
     public function getRelationsTo($table)
     {
-        return $this->getValueFields(['type_name' => 'be_manager_relation', 'table' => $table]);
+        return array_filter($this->getValueFields(['table' => $table]), static fn (rex_yform_manager_field $field) => $field->isRelation());
     }
 
     /**
@@ -386,7 +391,7 @@ class rex_yform_manager_table implements ArrayAccess
     public function removeRelationTableRelicts()
     {
         $deleteSql = rex_sql::factory();
-        foreach ($this->getValueFields(['type_name' => 'be_manager_relation']) as $field) {
+        foreach ($this->getRelations() as $field) {
             if ($field->getElement('relation_table')) {
                 $table = self::get($field->getElement('relation_table'));
                 $source = $table->getRelationsTo($this->getTableName());

@@ -9,17 +9,26 @@ echo rex_view::title($this->i18n('yform'));
 
 if (rex::getUser()->isAdmin() && rex_addon::get('structure')->isAvailable()) {
     $content = '';
+    $moduleKey = 'yform_formbuilder';
     $searchtext = 'module:yform_basic_output';
 
+    // Find the module by its key (#1360), older installations by the marker in the output.
     $gm = rex_sql::factory();
-    $gm->setQuery('select * from ' . rex::getTable('module') . ' where output LIKE "%' . $searchtext . '%"');
+    $modules = $gm->getArray('select id, name, `key` from ' . rex::getTable('module') . ' where `key` = :key', ['key' => $moduleKey]);
+    if (!$modules) {
+        $modules = $gm->getArray('select id, name, `key` from ' . rex::getTable('module') . ' where output LIKE :output', ['output' => '%' . $searchtext . '%']);
+    }
 
     $module_id = 0;
     $module_name = '';
-    foreach ($gm->getArray() as $module) {
+    $module_has_key = false;
+    foreach ($modules as $module) {
         $module_id = $module['id'];
         $module_name = $module['name'];
+        $module_has_key = '' != (string) $module['key'];
     }
+
+    $keyIsFree = 0 == count($gm->getArray('select id from ' . rex::getTable('module') . ' where `key` = :key', ['key' => $moduleKey]));
 
     $yform_module_name = 'YForm Formbuilder';
 
@@ -34,11 +43,18 @@ if (rex::getUser()->isAdmin() && rex_addon::get('structure')->isAvailable()) {
         $mi->setValue('output', $output);
 
         if ($module_id == rex_request('module_id', 'integer', -1)) {
-            $mi->setWhere('id="' . $module_id . '"');
+            // An existing key stays, it may be used in templates or code.
+            if (!$module_has_key && $keyIsFree) {
+                $mi->setValue('key', $moduleKey);
+            }
+            $mi->setWhere(['id' => $module_id]);
             $mi->update();
             echo rex_view::success('Modul "' . $module_name . '" wurde aktualisiert');
         } else {
             $mi->setValue('name', $yform_module_name);
+            if ($keyIsFree) {
+                $mi->setValue('key', $moduleKey);
+            }
             $mi->insert();
             $module_id = (int) $mi->getLastId();
             $module_name = $yform_module_name;

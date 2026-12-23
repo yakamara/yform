@@ -398,6 +398,33 @@ final class ActionsSuite extends AbstractTestSuite
         $this->assertStringContains('<p>Hello Tester</p>', $output);
     }
 
+    // ---------- create_table ----------
+
+    public function testCreateTableSkipsFieldsWithoutName(): void
+    {
+        $tableName = $this->fixtures->reserveTableName('a_create');
+        try {
+            rex_sql_table::get($tableName)->drop();
+        } catch (Throwable) {
+        }
+        $this->trackFixture($tableName);
+
+        $yform = $this->freshForm('create');
+        $yform->setObjectparams('data', ['name' => 'Tester']);
+        $yform->setValueField('text', ['name', 'Name']);
+        // A submit button without name ends up in the value pool under the key '' (#780).
+        $yform->setValueField('submit', ['', 'Senden']);
+        $yform->setActionField('create_table', [$tableName]);
+        $yform->setFieldValue('send', [], '1');
+
+        $yform->getForm();
+
+        // Before the fix, ALTER TABLE ... ADD `` threw and the actions were aborted.
+        $this->assertTrue((bool) $yform->objparams['actions_executed'], 'Actions must run without SQL error.');
+        rex_sql_table::clearInstance($tableName);
+        $this->assertTrue(rex_sql_table::get($tableName)->hasColumn('name'), 'Named field must get a column.');
+    }
+
     // ---------- redirect ----------
 
     public function testRedirectActionKnownIssueExitsProcess(): void

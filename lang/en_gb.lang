@@ -81,7 +81,7 @@ yform_values_defaults_unit = Unit/Measuring unit (ex. € $ m mm %)
 yform_values_number_precision = Number of digits (23335443.23 woud be 10 digits) (PRECISION)
 yform_values_number_scale = Number of the digits decimal places (23335443.23 would be 2 decimal places) (SCALE)
 
-yform_search_defaults_wildcard_notice = Examples: *name / !(empty) / (empty)
+yform_search_defaults_wildcard_notice = Examples: *name* / name* / !(empty) / (empty)
 yform_search_integer_notice = Examples: >5 / !=5 / 3-5 / 2..5 / 1,3,8 / !(empty) / (empty)
 yform_search_number_notice = Examples: >5 / !=5 / 3-5 / 2..5 / 1,3,8 / !(empty) / (empty)
 yform_search_defaults_select_notice = Please use CTRL or COMMAND to select more options
@@ -295,6 +295,8 @@ yform_email_delete_template = Delete
 yform_email_info_template_added = Template added
 yform_email_info_template_updated = Template updated
 yform_email_info_template_deleted = Template deleted
+yform_email_info_template_copied = Template copied, edit the copy here
+yform_email_copy = copy
 
 yform_email_attachments = Attachements
 
@@ -631,6 +633,7 @@ yform_values_be_manager_relation_empty_option = Add "empty" option
 yform_values_be_manager_relation_empty_value = Error message if "empty" option is not active.
 yform_values_be_manager_relation_size = Height of select box
 yform_values_be_manager_relation_filter = Filter
+yform_values_be_manager_relation_filter_notice = One condition per line, e.g. <code>status=1</code>. <code>###fieldname###</code> inserts the value of a field of the current dataset.
 yform_values_be_manager_relation_relation_table = Related table
 yform_values_be_media_preview = Preview
 yform_values_be_media_category = Mediapool category
@@ -639,6 +642,8 @@ yform_values_be_media_types_notice = Format: jpg, gif
 yform_values_be_media_multiple = Multiselect
 yform_values_be_table_columns = Column labels (amount, price, whatever)
 yform_values_be_link_multiple = Multiselect
+yform_values_be_link_category = Linkmap category
+yform_values_be_link_category_notice = ID of the category in which the link map opens
 yform_values_prio_fields = Display
 yform_values_prio_scope = Restriction
 yform_values_prio_default = At the top

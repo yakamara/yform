@@ -80,7 +80,7 @@ yform_values_defaults_unit = Unidad de medida (por ejemplo, € $ m mm%)
 yform_values_number_precision = Número de dígitos (23335443.23 sería, por ejemplo, 10 dígitos) (PRECISIÓN)
 yform_values_number_scale = Número de dígitos después de los dígitos (23335443.23 serían 2 decimales, por ejemplo) (ESCALA)
 
-yform_search_defaults_wildcard_notice = Ejemplos: * nombre /! (Vacío) / (vacío)
+yform_search_defaults_wildcard_notice = Ejemplos: *nombre* / nombre* / !(empty) / (empty)
 yform_search_integer_notice = Ejemplos: >5 / !=5 / 3-5 / 2..5 / 1,3,8 / !(empty) / (empty)
 yform_search_number_notice = Ejemplos: >5 / !=5 / 3-5 / 2..5 / 1,3,8 / !(empty) / (empty)
 yform_search_defaults_select_notice = Seleccione varios con CTRL o comando
@@ -290,6 +290,8 @@ yform_email_delete_template = Borrar
 yform_email_info_template_added = Plantilla fue agregada
 yform_email_info_template_updated = Plantilla ha sido actualizada
 yform_email_info_template_deleted = Plantilla ha sido eliminada
+yform_email_info_template_copied = Plantilla copiada, edite aquí la copia
+yform_email_copy = copiar
 
 yform_email_attachments = Adjuntos
 
@@ -627,6 +629,8 @@ yform_values_be_media_types_notice = Formato: jpg, gif
 yform_values_be_media_multiple = La selección múltiple
 yform_values_be_table_columns = Nombre de las columnas (cantidad, precio, cualquier cosa)
 yform_values_be_link_multiple = La selección múltiple
+yform_values_be_link_category = Categoría del mapa de enlaces
+yform_values_be_link_category_notice = ID de la categoría en la que se abre el mapa de enlaces
 yform_values_prio_fields = Visualización
 yform_values_prio_scope = Restricción
 yform_values_prio_default = En el comienzo

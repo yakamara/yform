@@ -1058,6 +1058,7 @@ $yform->setValueField('prio', array("prio","Reihenfolge"));
 
 #### resetbutton
 
+> Veraltet: Ein Reset-Button verwirft mit einem Klick alle Eingaben und wird in einer späteren Version entfernt.
 
 ###### Definition
 	definiert einen Reset-Button, mit dem Eingaben zurückgesetzt werden können.
@@ -1317,12 +1318,22 @@ $yform->setValueField('text', array("name","Nachname"));
 $yform->setValidateField('empty', array("name","Bitte geben Sie einen Namen an!"));
 ```
 
-#### in_table (früher existintable, wird nicht mehr fortgeführt)
+#### in_table
 
-Überprüft, ob ein Feld in einer Tabelle existiert.
- 
+Überprüft, ob die Werte von Feldern in einer Tabelle vorkommen. Optional schränkt eine zusätzliche WHERE-Bedingung die Suche ein, z. B. auf aktive Datensätze.
+
 	// Definition
-	validate|existintable|label,label2|tablename|feldname,feldname2|warning_message
+	validate|in_table|label,label2|tablename|feldname,feldname2|warning_message|[WHERE-Bedingung]
+
+	// Beispiel
+	validate|in_table|email|rex_ycom_user|email|Diese E-Mail-Adresse ist nicht registriert.|status = 1
+
+```php
+<?php
+$yform->setValidateField('in_table', ['email', 'rex_ycom_user', 'email', 'Diese E-Mail-Adresse ist nicht registriert.', 'status = 1']);
+```
+
+> Die WHERE-Bedingung wird unverändert in die SQL-Abfrage übernommen. Sie darf deshalb keine Eingaben aus dem Formular enthalten.
 
 #### intfromto
 
