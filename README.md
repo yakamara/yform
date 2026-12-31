@@ -205,6 +205,27 @@ $product->related('labels');            // Collection
 - Eine eigene Model-Klasse wird mit `#[AsTable(model: Product::class)]` registriert. Sie erbt von `Record` und kann
   typisierte Property Hooks anbieten.
 
+### Datensätze in Formularen des Cores
+
+Module, Meta-Schemas und eigene Formulare des Cores verweisen mit dem `Choice`-Feld des Cores und
+`RecordChoices` auf Datensätze – mit den Widgets des Cores (Auswahl, Mehrfachauswahl, Radios/Checkboxen):
+
+```php
+use Redaxo\Core\Form\Field\Choice;
+use Yakamara\YForm\Data\{Query, RecordChoices};
+
+#[Choice('Ansprechpartner', choices: new RecordChoices(ContactTable::class))]
+public ?int $contact = null;
+
+#[Choice('Termine', choices: new RecordChoices('rex_event', filter: static function (Query $query): void {
+    $query->where('status', 1);
+}), multiple: true, expanded: true)]
+public array $events = [];
+```
+
+Beschriftung ist `Record::label()`, sortiert nach Beschriftung. Ids, die der Filter ausblendet, lehnt das Feld als
+ungültige Auswahl ab.
+
 ## Layout und Designer
 
 Das Layout einer Maske besteht aus Tabs, Abschnitten (optional mit Überschrift) und Zeilen mit Zellen (Breite
